@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: data:; font-src 'self' file:">
+<title>Swarmbreaker</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="stage">
+  <div id="hud" class="layer">
+    <i class="brk tl"></i><i class="brk tr"></i><i class="brk bl"></i><i class="brk br"></i>
+    <div class="grp g-score"><div class="lbl">SCORE</div><div class="val" id="score">0000000</div></div>
+    <div class="grp g-hi"><div class="lbl">HI-SCORE</div><div class="val mid" id="hi">0000000</div></div>
+    <div class="grp g-wave"><div class="lbl">WAVE</div><div class="val" id="wave">01</div><div id="chain"></div></div>
+    <div class="grp g-ship"><div id="lives"></div><div><div class="lbl">SHIELD<span id="stacks"></span></div><div class="bar"><i id="shield"></i></div></div><div><div class="lbl">SINGULARITY <kbd>E</kbd></div><div id="sing"></div></div></div>
+    <div class="grp g-weapon"><div id="reserve"></div><div id="wname">PULSE CANNON</div><div class="bar"><i id="charge"></i></div><div class="lbl" id="wsub">STANDARD ISSUE</div></div>
+    <div id="boss"><div class="lbl" id="boss-name">HIVE QUEEN</div><div class="bar"><i id="boss-hp"></i></div></div>
+    <div id="banner"><div id="banner-t"></div><div id="banner-s"></div></div>
+    <div id="popups"></div>
+    <div id="demo">DEMO &nbsp;&middot;&nbsp; PRESS ENTER TO PLAY</div>
+  </div>
+  <div id="toast"></div>
+
+  <section id="title" class="screen">
+    <img class="hero" src="hero.png" alt="">
+    <div class="t-block">
+      <div class="kicker">A CUBE COMPANION FLIGHT</div>
+      <h1>SWARM<b>BREAKER</b></h1>
+      <p class="tag">Hold the line against the hive. Break the formation, hunt the divers, and take their weapons.</p>
+      <div class="start">PRESS <kbd>ENTER</kbd> TO LAUNCH</div>
+      <div class="hi-line">HIGH SCORE <span id="title-hi">0000000</span></div>
+      <table class="keys">
+        <tr><th>Move</th><td><kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr>
+        <tr><th>Fire</th><td>hold <kbd>SPACE</kbd></td></tr>
+        <tr><th>Singularity</th><td><kbd>E</kbd></td></tr>
+        <tr><th>Pause</th><td><kbd>ESC</kbd> or <kbd>P</kbd></td></tr>
+        <tr><th>Full screen</th><td><kbd>F11</kbd> or <kbd>ALT</kbd>+<kbd>ENTER</kbd></td></tr>
+        <tr><th>Music / sound</th><td><kbd>M</kbd> / <kbd>N</kbd></td></tr>
+        <tr id="title-quit" hidden><th>Quit</th><td><kbd>ESC</kbd></td></tr>
+      </table>
+    </div>
+    <div class="caps">
+      <div class="lbl">CAPSULES DROPPED BY THE SWARM</div>
+      <div id="legend"></div>
+      <div class="hint">Weapon capsules you collect while a special is loaded wait in reserve and load when it runs dry. Shield Cells stack three deep.<br>Singularity charges are separate: launch one with E. Destroy an Overlord that captured your ship to win it back as a wingman. Every fifth wave ends with a boss.</div>
+    </div>
+  </section>
+
+  <section id="pause" class="screen dim">
+    <div class="box">
+      <h2>PAUSED</h2>
+      <p><kbd>ESC</kbd> resume &nbsp;&middot;&nbsp; <kbd>Q</kbd> quit to title</p>
+      <p class="sub"><kbd>F11</kbd> full screen &nbsp;&middot;&nbsp; <kbd>M</kbd> music &nbsp;&middot;&nbsp; <kbd>N</kbd> sound</p>
+    </div>
+  </section>
+
+  <section id="over" class="screen dim">
+    <div class="box">
+      <h2>GAME OVER</h2>
+      <div class="big" id="over-score">0000000</div>
+      <div class="lbl" id="over-wave">REACHED WAVE 01</div>
+      <div class="lbl hot" id="over-hi">HIGH SCORE 0000000</div>
+      <p><kbd>ENTER</kbd> play again &nbsp;&middot;&nbsp; <kbd>ESC</kbd> title</p>
+    </div>
+  </section>
+</div>
+<div id="fatal" hidden></div>
+
+<script src="atlas.js"></script>
+<script src="js/atlas-img.js"></script>
+<script src="js/util.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/bg.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/game.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

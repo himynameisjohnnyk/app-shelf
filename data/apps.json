@@ -1,5 +1,64 @@
 [
   {
+    "id": "swarmbreaker",
+    "name": "SwarmBreaker",
+    "category": "games",
+    "type": "web",
+    "platforms": [
+      "web",
+      "desktop"
+    ],
+    "summary": "A formation shooter. Break the swarm, take their weapons, beat the bosses.",
+    "description": "A formation shooter flown with the cruiser from Cube Companion. Each wave flies in, settles into formation, then ships peel off and dive at you.\n\nEnemies\n• Stinger: swarm fighter that dives in strings\n• Reaver: armored diver that fires as it comes\n• Overlord: flagship with a tractor beam. Destroy the Overlord that captured your ship and it comes back as a wingman.\n\nA boss arrives every fifth wave: Hive Queen, Iron Bastion, Void Reaper, Storm Titan and Eclipse Core, each tougher than the last.\n\nCapsules dropped by destroyed ships give you special weapons: Scatter Cannon, Arc Caster, Lance Beam, Seeker Swarm, Cryo Burst, Singularity charges and Shield Cells.\n\nControls\nMove: arrow keys or W A S D\nFire: hold SPACE\nSingularity: E\nPause: ESC or P\nMusic / sound: M / N\nA gamepad works too.\n\nPlay it right here in your browser (keyboard or gamepad needed), or download the Windows version.",
+    "icon": "assets/apps/swarmbreaker/icon.png",
+    "screenshots": [
+      "assets/apps/swarmbreaker/title.jpg",
+      "assets/apps/swarmbreaker/play.jpg",
+      "assets/apps/swarmbreaker/boss.jpg",
+      "assets/apps/swarmbreaker/boss-titan.jpg"
+    ],
+    "url": "apps/swarmbreaker/index.html",
+    "downloads": [
+      {
+        "label": "Windows (zip)",
+        "url": "",
+        "size": "~129 MB"
+      }
+    ],
+    "platform": "Browser (keyboard or gamepad), Windows 10/11",
+    "version": "1.0",
+    "updated": "2026-11-30",
+    "comingSoon": false
+  },
+  {
+    "id": "compass-speed",
+    "name": "Compass & Speed",
+    "category": "utilities",
+    "type": "download",
+    "platforms": [
+      "android"
+    ],
+    "summary": "A compass and GPS speedometer for Android, with max speed and trip.",
+    "description": "A compass and GPS speedometer in one small app (25 KB).\n\n• Compass that switches to true north once GPS has a fix\n• Speedometer in mph or km/h (tap the speed to switch)\n• MAX and TRIP are kept between uses; RESET clears them\n• Screen stays on while open; turn the phone sideways for a side-by-side layout\n• While driving, \"GPS COURSE\" shows your direction of travel\n\nInstall on a Samsung / Android phone\n1. Download CompassSpeed.apk on the phone and tap it.\n2. If it says installing unknown apps isn't allowed, tap Settings, turn on \"Allow from this source\", then go back and tap Install.\n3. If it says \"Blocked by Auto Blocker\": Settings > Security and privacy > Auto Blocker, turn it off, install, then turn it back on.\n4. Play Protect may say it doesn't recognise the app. That's expected for an app built at home: tap More details > Install anyway.\n5. Open Compass & Speed and allow Precise location (the speedometer needs GPS; the compass doesn't).",
+    "icon": "assets/apps/compass-speed/icon.svg",
+    "screenshots": [
+      "assets/apps/compass-speed/portrait-driving.jpg",
+      "assets/apps/compass-speed/landscape-kmh.jpg"
+    ],
+    "url": "",
+    "downloads": [
+      {
+        "label": "Android APK",
+        "url": "downloads/CompassSpeed.apk",
+        "size": "25 KB"
+      }
+    ],
+    "platform": "Android 8 or newer",
+    "version": "1.0",
+    "updated": "2026-11-30",
+    "comingSoon": false
+  },
+  {
     "id": "cube-companion",
     "name": "Cube Companion",
     "category": "utilities",
@@ -7,8 +66,8 @@
     "platforms": [
       "desktop"
     ],
-    "summary": "A desktop companion with a 3D cube you can spin.",
-    "description": "A Windows desktop app with a 3D cube you can grab and spin.\n\nDownload the zip, unzip it, and run Cube Companion.",
+    "summary": "A 3D cube that lives on your desktop and holds your file and folder shortcuts.",
+    "description": "A persistent 3D cube on your Windows desktop for organizing file and folder shortcuts. Grab it and spin it to find what you need. Your shortcuts are saved and are still there when you reopen the app.\n\nInstall\n1. Download the zip and extract all files into a folder.\n2. Double-click Install-Cube-Companion.cmd.\n3. It installs for your Windows user (no admin prompt), adds Desktop and Start Menu shortcuts, and opens.\n\nNothing else (Node.js, Electron) needs installing. To uninstall, delete the Cube Companion folder from %LOCALAPPDATA%\\Programs and remove its shortcuts.",
     "icon": "",
     "screenshots": [],
     "url": "",
@@ -16,11 +75,11 @@
       {
         "label": "Windows (zip)",
         "url": "",
-        "size": "~120 MB"
+        "size": "~125 MB"
       }
     ],
     "platform": "Windows 10/11",
-    "version": "1.0",
+    "version": "1.1",
     "updated": "2026-11-30",
     "comingSoon": true
   },
@@ -100,59 +159,9 @@
     "comingSoon": true
   },
   {
-    "id": "compass-speed",
-    "name": "Compass and Speed",
-    "category": "utilities",
-    "type": "download",
-    "platforms": [
-      "android"
-    ],
-    "summary": "A compass and speedometer. (Details coming soon.)",
-    "description": "(Details coming soon.)",
-    "icon": "",
-    "screenshots": [],
-    "url": "",
-    "downloads": [
-      {
-        "label": "Download",
-        "url": "",
-        "size": ""
-      }
-    ],
-    "platform": "",
-    "version": "1.0",
-    "updated": "2026-11-30",
-    "comingSoon": true
-  },
-  {
     "id": "hourfall-tuner",
     "name": "Hourfall Tuner",
     "category": "utilities",
-    "type": "download",
-    "platforms": [
-      "desktop"
-    ],
-    "summary": "Details coming soon.",
-    "description": "(Details coming soon.)",
-    "icon": "",
-    "screenshots": [],
-    "url": "",
-    "downloads": [
-      {
-        "label": "Download",
-        "url": "",
-        "size": ""
-      }
-    ],
-    "platform": "",
-    "version": "1.0",
-    "updated": "2026-11-30",
-    "comingSoon": true
-  },
-  {
-    "id": "swarmbreaker",
-    "name": "SwarmBreaker",
-    "category": "games",
     "type": "download",
     "platforms": [
       "desktop"

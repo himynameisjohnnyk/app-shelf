@@ -52,6 +52,8 @@
   frame.title = app.name;
   frame.allow = "fullscreen; autoplay; gamepad; clipboard-write";
   frame.setAttribute("allowfullscreen", "");
+  frame.addEventListener("load", () => frame.focus());
+  stage.addEventListener("pointerdown", () => frame.focus());
   stage.appendChild(frame);
   frame.focus();
   document.getElementById("fs").onclick = () => {
