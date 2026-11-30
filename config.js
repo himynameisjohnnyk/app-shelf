@@ -6,6 +6,9 @@ window.SITE = {
   name: "The App Shelf",
   tagline: "Free games and tools I've built. Play in your browser or download.",
 
+  // Look of the site: "neon", "space", "forest", "blueprint", or "plain".
+  theme: "space",
+
   // Your GitHub repo (used by the admin page to save new apps).
   github: { owner: "himynameisjohnnyk", repo: "app-shelf", branch: "main" },
 

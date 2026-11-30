@@ -1,3 +1,4 @@
+@import url("themes.css");
 :root {
   --bg: #0d1117;
   --surface: #151b23;
@@ -30,7 +31,7 @@ img { max-width: 100%; display: block; }
 main { flex: 1; padding: 32px 0 56px; }
 
 /* header */
-.site-header { border-bottom: 1px solid var(--border); background: rgba(13,17,23,.85); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10; }
+.site-header { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10; }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
 .brand { color: var(--text); font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; }
 .brand:hover { text-decoration: none; }

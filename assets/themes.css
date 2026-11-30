@@ -1,0 +1,100 @@
+/* =====================================================================
+   THEMES. Pick one in config.js with  theme: "neon" | "space" | "forest" | "blueprint" | "plain"
+   ===================================================================== */
+
+/* Banner at the top of the home page (uses the theme's artwork). */
+.hero.banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 64px 32px 56px;
+  margin-bottom: 28px;
+  background: var(--surface);
+  background-image: var(--hero-shade), var(--hero-art, none);
+  background-size: cover;
+  background-position: center right;
+}
+.hero.banner h1 { font-size: clamp(30px, 5vw, 48px); }
+.hero.banner p { color: var(--hero-sub, var(--muted)); margin: 0; }
+@media (max-width: 600px) { .hero.banner { padding: 40px 20px 36px; } }
+:root { --hero-shade: linear-gradient(90deg, rgba(13,17,23,.92) 0%, rgba(13,17,23,.55) 45%, rgba(13,17,23,0) 75%); }
+h1, h2, h3, .brand { font-family: var(--display, inherit); }
+
+/* ---------- 1. Neon Arcade ---------- */
+html[data-look="neon"] {
+  --bg: #0b0820; --surface: #140e2e; --surface-2: #1d1540; --border: #33275e;
+  --text: #f3eaff; --muted: #a596c9; --accent: #ff4fd8; --accent-2: #e03cbf; --star: #ffe36b;
+  --display: "Orbitron", "Inter", sans-serif;
+  --hero-art: url("art/neon.svg");
+  --hero-shade: linear-gradient(90deg, rgba(11,8,32,.92) 0%, rgba(11,8,32,.5) 45%, rgba(11,8,32,0) 72%);
+}
+html[data-look="neon"] .hero.banner h1 { letter-spacing: .02em; text-shadow: 0 0 18px rgba(255,79,216,.55); }
+html[data-look="neon"] .brand-mark { background: linear-gradient(135deg, #ff4fd8, #3de8ff); }
+html[data-look="neon"] .card:hover { border-color: #ff4fd8; box-shadow: 0 0 0 1px #ff4fd8, 0 0 24px rgba(255,79,216,.25); }
+html[data-look="neon"] .tab.active { box-shadow: 0 0 14px rgba(255,79,216,.5); }
+
+/* ---------- 2. Deep Space ---------- */
+html[data-look="space"] {
+  --bg: #05070f; --surface: rgba(18,22,40,.82); --surface-2: #161b30; --border: #252c4a;
+  --text: #e8ecff; --muted: #8e97bd; --accent: #8b7bff; --accent-2: #6f5ff0; --star: #ffd479;
+  --display: "Space Grotesk", "Inter", sans-serif;
+  --hero-art: url("art/space.svg");
+  --hero-shade: linear-gradient(90deg, rgba(5,7,15,.9) 0%, rgba(5,7,15,.45) 45%, rgba(5,7,15,0) 70%);
+}
+html[data-look="space"] body {
+  background:
+    radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,.4), transparent),
+    radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,.35), transparent),
+    radial-gradient(1px 1px at 85% 20%, rgba(255,255,255,.45), transparent),
+    radial-gradient(ellipse at 80% 0%, rgba(91,60,196,.18), transparent 60%),
+    #05070f;
+  background-size: 300px 300px, 400px 400px, 350px 350px, 500px 500px, 100% 100%, auto;
+}
+html[data-look="space"] .card, html[data-look="space"] .panel { backdrop-filter: blur(6px); }
+html[data-look="space"] .brand-mark { background: linear-gradient(135deg, #8b7bff, #1f7ac9); }
+html[data-look="space"] .card:hover { border-color: #8b7bff; }
+
+/* ---------- 3. Night Forest ---------- */
+html[data-look="forest"] {
+  --bg: #0c1512; --surface: #13201c; --surface-2: #1a2b25; --border: #263a33;
+  --text: #ecf3ee; --muted: #93a89e; --accent: #f2b84b; --accent-2: #dba23a; --star: #f2b84b;
+  --display: "Outfit", "Inter", sans-serif;
+  --radius: 18px;
+  --hero-art: url("art/forest.svg");
+  --hero-shade: linear-gradient(90deg, rgba(12,21,18,.9) 0%, rgba(12,21,18,.45) 45%, rgba(12,21,18,0) 72%);
+}
+html[data-look="forest"] .btn, html[data-look="forest"] .tab.active { color: #1b1405; }
+html[data-look="forest"] .brand-mark { background: linear-gradient(135deg, #f2b84b, #5fd3a0); color: #1b1405; }
+html[data-look="forest"] .card:hover { border-color: #5fd3a0; }
+
+/* ---------- 4. Blueprint ---------- */
+html[data-look="blueprint"] {
+  --bg: #0b1a2e; --surface: #0f2238; --surface-2: #142b46; --border: #2a4a72;
+  --text: #e6f0ff; --muted: #8fa9cc; --accent: #ff9a3c; --accent-2: #e8842a; --star: #ff9a3c;
+  --display: "IBM Plex Mono", ui-monospace, monospace;
+  --radius: 6px;
+  --hero-art: url("art/blueprint.svg");
+  --hero-shade: linear-gradient(90deg, rgba(11,26,46,.92) 0%, rgba(11,26,46,.5) 45%, rgba(11,26,46,0) 70%);
+}
+html[data-look="blueprint"] body {
+  background-color: #0b1a2e;
+  background-image:
+    linear-gradient(rgba(79,127,184,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,127,184,.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+html[data-look="blueprint"] .card { border-style: dashed; }
+html[data-look="blueprint"] .card:hover { border-style: solid; border-color: #ff9a3c; }
+html[data-look="blueprint"] .btn, html[data-look="blueprint"] .tab.active { color: #1a0d00; }
+html[data-look="blueprint"] .brand-mark { background: #ff9a3c; color: #1a0d00; border-radius: 4px; }
+html[data-look="blueprint"] .tab, html[data-look="blueprint"] .pill { border-radius: 4px; }
+
+/* ---------- Preview-only theme switcher ---------- */
+.look-picker {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap; box-shadow: 0 8px 30px rgba(0,0,0,.45); font-size: 13px;
+}
+.look-picker span { color: var(--muted); }

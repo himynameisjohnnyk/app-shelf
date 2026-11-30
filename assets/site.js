@@ -2,6 +2,31 @@
 (function () {
   const S = window.SITE;
 
+  // ---------- Theme ----------
+  const LOOKS = {
+    plain: { label: "Plain", font: "" },
+    neon: { label: "Neon Arcade", font: "Orbitron:wght@600;800" },
+    space: { label: "Deep Space", font: "Space+Grotesk:wght@500;700" },
+    forest: { label: "Night Forest", font: "Outfit:wght@500;700" },
+    blueprint: { label: "Blueprint", font: "IBM+Plex+Mono:wght@500;600" }
+  };
+  function applyLook(id) {
+    if (!LOOKS[id]) id = "plain";
+    document.documentElement.setAttribute("data-look", id);
+    const font = LOOKS[id].font;
+    let link = document.getElementById("look-font");
+    if (font) {
+      if (!link) { link = document.createElement("link"); link.id = "look-font"; link.rel = "stylesheet"; document.head.appendChild(link); }
+      link.href = `https://fonts.googleapis.com/css2?family=${font}&display=swap`;
+    } else if (link) link.remove();
+  }
+  let look = S.theme || "plain";
+  if (S.themePicker) {
+    const fromUrl = new URLSearchParams(location.search).get("look");
+    try { look = fromUrl || localStorage.getItem("preview_look") || look; } catch (e) { look = fromUrl || look; }
+  }
+  applyLook(look);
+
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function catLabel(id) {
@@ -112,6 +137,19 @@
     footer.className = "site-footer";
     footer.innerHTML = `<div class="wrap"><span>© ${new Date().getFullYear()} ${esc(S.name)}. All apps are free.</span><a href="donate.html">Support my work</a></div>`;
     document.body.append(footer);
+    if (S.themePicker) {
+      const box = document.createElement("div");
+      box.className = "look-picker";
+      box.innerHTML = `<span>Preview theme</span>` + Object.entries(LOOKS).filter(([id]) => id !== "plain")
+        .map(([id, l]) => `<button class="tab small ${id === look ? "active" : ""}" data-look="${id}">${esc(l.label)}</button>`).join("");
+      box.addEventListener("click", e => {
+        const b = e.target.closest("[data-look]"); if (!b) return;
+        look = b.dataset.look; applyLook(look);
+        try { localStorage.setItem("preview_look", look); } catch (err) {}
+        box.querySelectorAll("[data-look]").forEach(x => x.classList.toggle("active", x.dataset.look === look));
+      });
+      document.body.append(box);
+    }
   }
 
   window.Shelf = { esc, catLabel, appPlatforms, platformPills, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome };
