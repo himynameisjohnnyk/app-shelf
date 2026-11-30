@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <h1 id="hero-title"></h1>
+      <p id="hero-tagline"></p>
+    </section>
+    <div class="toolbar">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <input class="search" id="search" type="search" placeholder="Search apps…" aria-label="Search apps">
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="empty hidden" id="empty">No apps match that yet.</p>
+  </div>
+</main>
+<script>
+(async function () {
+  const { esc, catLabel, iconHtml, starsHtml, loadApps, getRatings, renderChrome } = Shelf;
+  renderChrome("apps");
+  document.getElementById("hero-title").textContent = SITE.name;
+  document.getElementById("hero-tagline").textContent = SITE.tagline;
+
+  let apps = [], ratings = {}, cat = "all", q = "";
+  const tabs = [{ id: "all", label: "All" }, ...SITE.categories];
+  const tabsEl = document.getElementById("tabs");
+
+  function drawTabs() {
+    tabsEl.innerHTML = tabs.map(t => `<button class="tab ${t.id === cat ? "active" : ""}" data-cat="${t.id}" role="tab" aria-selected="${t.id === cat}">${esc(t.label)}</button>`).join("");
+  }
+  tabsEl.addEventListener("click", e => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    cat = b.dataset.cat; drawTabs(); draw();
+  });
+  document.getElementById("search").addEventListener("input", e => { q = e.target.value.toLowerCase().trim(); draw(); });
+
+  function draw() {
+    const list = apps.filter(a => (cat === "all" || a.category === cat) &&
+      (!q || (a.name + " " + a.summary).toLowerCase().includes(q)));
+    document.getElementById("grid").innerHTML = list.map(a => {
+      const r = ratings[a.id] || {};
+      return `<a class="card" href="app.html?id=${encodeURIComponent(a.id)}">
+        <div class="card-top">${iconHtml(a)}<div>
+          <h3>${esc(a.name)}</h3>
+          <div class="pills"><span class="pill">${esc(catLabel(a.category))}</span>
+          <span class="pill ${a.type}">${a.type === "web" ? "Play in browser" : "Download"}</span></div>
+        </div></div>
+        <p>${esc(a.summary)}</p>
+        <div class="card-bottom"><span>${starsHtml(r.avg, r.count)}</span><span>${esc(a.platform || "")}</span></div>
+      </a>`;
+    }).join("");
+    document.getElementById("empty").classList.toggle("hidden", list.length > 0);
+  }
+
+  drawTabs();
+  try { apps = await loadApps(); } catch (e) { document.getElementById("empty").textContent = "Couldn't load the apps list."; }
+  draw();
+  ratings = await getRatings();
+  draw();
+})();
+</script>
+</body>
+</html>

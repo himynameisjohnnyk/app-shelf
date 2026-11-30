@@ -1,0 +1,51 @@
+[
+  {
+    "id": "pocket-timer",
+    "name": "Pocket Timer",
+    "category": "utilities",
+    "type": "web",
+    "summary": "A simple countdown timer with presets. Runs right in your browser.",
+    "description": "Pick a preset or type your own minutes, then hit start. It beeps when time is up.\n\nThis is a sample web app so you can see how browser apps work on the site.",
+    "icon": "",
+    "screenshots": [],
+    "url": "apps/pocket-timer/index.html",
+    "downloads": [],
+    "platform": "Any browser",
+    "version": "1.0",
+    "updated": "2026-11-30"
+  },
+  {
+    "id": "cube-companion",
+    "name": "Cube Companion",
+    "category": "utilities",
+    "type": "download",
+    "summary": "A desktop companion app for Windows. (Sample listing: replace with real details.)",
+    "description": "Download the zip, unzip it, and run Cube Companion.exe.\n\nSample listing: the download link will work once the file is uploaded.",
+    "icon": "",
+    "screenshots": [],
+    "url": "",
+    "downloads": [
+      { "label": "Windows (zip)", "url": "", "size": "~120 MB" }
+    ],
+    "platform": "Windows 10/11",
+    "version": "1.0",
+    "updated": "2026-11-30"
+  },
+  {
+    "id": "bunny-pet",
+    "name": "Desktop Bunny",
+    "category": "games",
+    "type": "download",
+    "summary": "A little bunny that lives on your desktop. (Sample listing: replace with real details.)",
+    "description": "Feed it, play with it, and watch it hop around your screen.\n\nSample listing: the download link will work once the file is uploaded.",
+    "icon": "",
+    "screenshots": [],
+    "url": "",
+    "downloads": [
+      { "label": "Windows installer", "url": "", "size": "" }
+    ],
+    "platform": "Windows 10/11",
+    "version": "1.0",
+    "updated": "2026-11-30"
+  }
+]

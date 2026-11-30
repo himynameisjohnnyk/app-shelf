@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+<script src="assets/site.js"></script>
+<script src="assets/qrcode.js"></script>
+</head>
+<body>
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Support my work</h1>
+      <p>Every app here is free. If one of them made your day a little better, you can send a tip in crypto. Thank you!</p>
+    </section>
+    <div class="warn">Always double-check the address and network before sending. Crypto payments can't be reversed.</div>
+    <div class="wallets" id="wallets"></div>
+    <p class="empty hidden" id="none">Donation addresses are coming soon.</p>
+  </div>
+</main>
+<script>
+(function () {
+  const { esc, renderChrome } = Shelf;
+  renderChrome("donate");
+  const list = SITE.wallets.filter(w => w.address && w.address.trim());
+  document.getElementById("none").classList.toggle("hidden", list.length > 0);
+  const el = document.getElementById("wallets");
+  el.innerHTML = list.map((w, i) => `
+    <div class="panel wallet">
+      <h3>${esc(w.coin)}</h3><span class="pill">${esc(w.symbol)}</span>
+      <div class="qr" id="qr${i}" role="img" aria-label="QR code for ${esc(w.coin)} address"></div>
+      <div class="addr">${esc(w.address)}</div>
+      <button class="btn secondary small" data-copy="${i}">Copy address</button>
+    </div>`).join("");
+  list.forEach((w, i) => {
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(`${w.scheme}:${w.address.trim()}`);
+      qr.make();
+      document.getElementById("qr" + i).innerHTML = qr.createSvgTag({ margin: 0, scalable: true });
+    } catch (e) {}
+  });
+  el.addEventListener("click", async e => {
+    const b = e.target.closest("[data-copy]"); if (!b) return;
+    const addr = list[+b.dataset.copy].address.trim();
+    try { await navigator.clipboard.writeText(addr); b.textContent = "Copied!"; }
+    catch (err) { b.textContent = "Select the address to copy"; }
+    setTimeout(() => (b.textContent = "Copy address"), 2000);
+  });
+})();
+</script>
+</body>
+</html>

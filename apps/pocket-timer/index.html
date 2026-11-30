@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Timer</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0d1117; color: #e6edf3; font: 16px system-ui, sans-serif; }
+  .box { text-align: center; padding: 16px; }
+  .time { font-size: clamp(64px, 18vw, 120px); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -0.03em; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+  button, input { font: inherit; border-radius: 10px; border: 1px solid #2a3441; background: #1c2430; color: #e6edf3; padding: 10px 16px; cursor: pointer; }
+  input { width: 90px; cursor: text; }
+  .go { background: #5b9dff; border-color: #5b9dff; color: #fff; font-weight: 600; }
+  .done { color: #f5c451; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="time" id="t">05:00</div>
+  <div class="row">
+    <button data-m="1">1 min</button><button data-m="5">5 min</button><button data-m="10">10 min</button><button data-m="25">25 min</button>
+  </div>
+  <div class="row">
+    <input id="custom" type="number" min="1" max="999" placeholder="min" aria-label="Custom minutes">
+    <button class="go" id="start">Start</button><button id="reset">Reset</button>
+  </div>
+</div>
+<script>
+  let total = 300, left = 300, timer = null;
+  const t = document.getElementById("t"), startBtn = document.getElementById("start");
+  const fmt = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  const show = () => { t.textContent = fmt(left); t.classList.toggle("done", left === 0); };
+  function set(m) { stop(); total = left = Math.round(m * 60); show(); }
+  function stop() { clearInterval(timer); timer = null; startBtn.textContent = "Start"; }
+  function beep() { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + 0.6); } catch (e) {} }
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => set(+b.dataset.m));
+  document.getElementById("custom").onchange = e => { if (+e.target.value > 0) set(+e.target.value); };
+  startBtn.onclick = () => {
+    if (timer) return stop();
+    if (left === 0) left = total;
+    startBtn.textContent = "Pause";
+    timer = setInterval(() => { left--; show(); if (left <= 0) { stop(); beep(); } }, 1000);
+  };
+  document.getElementById("reset").onclick = () => set(total / 60);
+</script>
+</body>
+</html>

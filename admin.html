@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main>
+<div class="wrap" style="max-width:820px">
+  <section class="hero">
+    <h1>Admin</h1>
+    <p>Add, edit, or remove apps. Changes go live on the site about a minute after you save.</p>
+  </section>
+
+  <!-- Step 1: sign in with GitHub token -->
+  <div class="panel" id="login">
+    <h2>Sign in</h2>
+    <form class="form" id="login-form">
+      <label>GitHub access token
+        <span class="hint">Only you have this. It's saved in this browser only. See README "Make your admin key" for how to get one.</span>
+        <input type="password" id="token" autocomplete="off" required>
+      </label>
+      <div><button class="btn" type="submit">Sign in</button></div>
+      <p class="note" id="login-note"></p>
+    </form>
+  </div>
+
+  <div id="admin" class="hidden">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
+        <h2 style="margin:0">Your apps</h2>
+        <div style="display:flex;gap:8px">
+          <button class="btn small" id="new-btn">+ Add app</button>
+          <button class="btn secondary small" id="logout">Sign out</button>
+        </div>
+      </div>
+      <div class="admin-list" id="list"></div>
+    </div>
+
+    <div class="panel hidden" id="editor">
+      <h2 id="editor-title">Add an app</h2>
+      <form class="form" id="app-form">
+        <div class="row2">
+          <label>App name <input type="text" name="name" required></label>
+          <label>Category <select name="category"></select></label>
+        </div>
+        <label>Short summary <span class="hint">One line shown on the app card.</span>
+          <input type="text" name="summary" maxlength="140" required></label>
+        <label>Full description <span class="hint">Shown on the app's page. Blank lines start new paragraphs.</span>
+          <textarea name="description"></textarea></label>
+        <div class="row2">
+          <label>Runs on <input type="text" name="platform" placeholder="Windows 10/11, Any browser…"></label>
+          <label>Version <input type="text" name="version" placeholder="1.0"></label>
+        </div>
+        <div class="row2">
+          <label>Icon <span class="hint">Square image (PNG/JPG). Optional.</span><input type="file" name="icon" accept="image/*"></label>
+          <label>Screenshots <span class="hint">Pick one or more. Optional.</span><input type="file" name="shots" accept="image/*" multiple></label>
+        </div>
+
+        <label>What kind of app is it?
+          <select name="type">
+            <option value="web">Web app (plays in the browser)</option>
+            <option value="download">Download (Windows installer or zip)</option>
+          </select>
+        </label>
+
+        <div id="web-fields" class="form">
+          <label>Upload the web app folder <span class="hint">Pick the folder that contains index.html. Leave empty to keep the current files.</span>
+            <input type="file" name="webdir" webkitdirectory multiple></label>
+          <label>…or link to where it's already hosted <input type="url" name="weburl" placeholder="https://…"></label>
+        </div>
+
+        <div id="dl-fields" class="form hidden">
+          <label>Upload the installer or zip <span class="hint">Up to 2 GB. Leave empty to keep the current download.</span>
+            <input type="file" name="dlfile"></label>
+          <div class="row2">
+            <label>Button text <input type="text" name="dllabel" placeholder="Windows (zip)"></label>
+            <label>…or paste a download link <input type="url" name="dlurl" placeholder="https://…"></label>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" type="submit" id="save-btn">Save and publish</button>
+          <button class="btn secondary" type="button" id="cancel-btn">Cancel</button>
+        </div>
+        <div class="log hidden" id="log"></div>
+      </form>
+    </div>
+  </div>
+</div>
+</main>
+<script>
+(function () {
+  const { esc, catLabel, iconHtml, renderChrome } = Shelf;
+  renderChrome("");
+  const G = SITE.github, API = "https://api.github.com";
+  let token = "", apps = [], editing = null;
+  const $ = (s) => document.querySelector(s);
+  const form = $("#app-form");
+  form.category.innerHTML = SITE.categories.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join("");
+
+  // ---------- GitHub helpers ----------
+  async function gh(path, opts = {}) {
+    const res = await fetch(path.startsWith("http") ? path : API + path, {
+      ...opts,
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", ...(opts.headers || {}) }
+    });
+    if (!res.ok) {
+      let msg = res.status + " " + res.statusText;
+      try { msg += ": " + (await res.json()).message; } catch (e) {}
+      const err = new Error(msg); err.status = res.status; throw err;
+    }
+    return res.status === 204 ? null : res.json();
+  }
+  const repo = `/repos/${G.owner}/${G.repo}`;
+  const utf8ToB64 = (s) => { const b = new TextEncoder().encode(s); let out = ""; for (let i = 0; i < b.length; i += 0x8000) out += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(out); };
+  const b64ToUtf8 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, "")), c => c.charCodeAt(0)));
+  const fileToB64 = (f) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = bad; r.readAsDataURL(f); });
+
+  async function loadAppsFromRepo() {
+    const f = await gh(`${repo}/contents/data/apps.json?ref=${G.branch}`);
+    return JSON.parse(b64ToUtf8(f.content));
+  }
+
+  // Save many files in ONE commit. files: [{ path, b64 }]
+  async function commit(files, message) {
+    const ref = await gh(`${repo}/git/ref/heads/${G.branch}`);
+    const head = await gh(`${repo}/git/commits/${ref.object.sha}`);
+    const tree = [];
+    for (const f of files) {
+      log("Uploading " + f.path);
+      const blob = await gh(`${repo}/git/blobs`, { method: "POST", body: JSON.stringify({ content: f.b64, encoding: "base64" }) });
+      tree.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
+    }
+    const newTree = await gh(`${repo}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: head.tree.sha, tree }) });
+    const c = await gh(`${repo}/git/commits`, { method: "POST", body: JSON.stringify({ message, tree: newTree.sha, parents: [head.sha] }) });
+    await gh(`${repo}/git/refs/heads/${G.branch}`, { method: "PATCH", body: JSON.stringify({ sha: c.sha }) });
+  }
+
+  // Big downloads go to a GitHub Release (free, files up to 2 GB).
+  async function uploadToRelease(file, appId, version) {
+    const tag = `${appId}-v${(version || "1.0").replace(/[^\w.-]/g, "")}`;
+    let rel;
+    try { rel = await gh(`${repo}/releases/tags/${tag}`); }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      rel = await gh(`${repo}/releases`, { method: "POST", body: JSON.stringify({ tag_name: tag, target_commitish: G.branch, name: `${appId} ${version || ""}`.trim() }) });
+    }
+    const safe = file.name.replace(/[^\w.-]+/g, "_");
+    const old = (rel.assets || []).find(a => a.name === safe);
+    if (old) await gh(`${repo}/releases/assets/${old.id}`, { method: "DELETE" });
+    log(`Uploading ${file.name} (${(file.size / 1048576).toFixed(1)} MB). Big files can take a few minutes…`);
+    const url = rel.upload_url.replace(/\{.*\}$/, "") + "?name=" + encodeURIComponent(safe);
+    const asset = await gh(url, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file });
+    return asset.browser_download_url;
+  }
+
+  // ---------- UI ----------
+  const logEl = $("#log");
+  function log(line) { logEl.classList.remove("hidden"); logEl.textContent += line + "\n"; logEl.scrollTop = 1e9; }
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "app";
+  const sizeStr = (b) => b > 1048576 ? `${Math.round(b / 1048576)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+
+  function drawList() {
+    $("#list").innerHTML = apps.length ? apps.map((a, i) => `
+      <div class="admin-item">${iconHtml(a)}
+        <div class="grow"><strong>${esc(a.name)}</strong><br><small>${esc(catLabel(a.category))} · ${a.type === "web" ? "Web app" : "Download"}</small></div>
+        <a class="btn secondary small" href="app.html?id=${encodeURIComponent(a.id)}" target="_blank">View</a>
+        <button class="btn secondary small" data-edit="${i}">Edit</button>
+        <button class="btn danger small" data-del="${i}">Remove</button>
+      </div>`).join("") : `<p class="note">No apps yet. Click "Add app".</p>`;
+  }
+
+  function toggleType() {
+    const web = form.type.value === "web";
+    $("#web-fields").classList.toggle("hidden", !web);
+    $("#dl-fields").classList.toggle("hidden", web);
+  }
+  form.type.addEventListener("change", toggleType);
+
+  function openEditor(app) {
+    editing = app || null;
+    form.reset(); logEl.textContent = ""; logEl.classList.add("hidden");
+    $("#editor-title").textContent = app ? `Edit ${app.name}` : "Add an app";
+    if (app) {
+      ["name", "category", "summary", "description", "platform", "version", "type"].forEach(k => form[k].value = app[k] || "");
+      if (app.type === "web" && /^https?:/.test(app.url || "")) form.weburl.value = app.url;
+      const d = (app.downloads || [])[0];
+      if (d) { form.dllabel.value = d.label || ""; form.dlurl.value = d.url || ""; }
+    }
+    toggleType();
+    $("#editor").classList.remove("hidden");
+    $("#editor").scrollIntoView({ behavior: "smooth" });
+  }
+  $("#new-btn").onclick = () => openEditor(null);
+  $("#cancel-btn").onclick = () => $("#editor").classList.add("hidden");
+
+  $("#list").addEventListener("click", async (e) => {
+    const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+    if (ed) openEditor(apps[+ed.dataset.edit]);
+    if (del) {
+      const a = apps[+del.dataset.del];
+      del.textContent = "Removing…"; del.disabled = true;
+      try {
+        apps = await loadAppsFromRepo();
+        apps = apps.filter(x => x.id !== a.id);
+        await commit([{ path: "data/apps.json", b64: utf8ToB64(JSON.stringify(apps, null, 2) + "\n") }], `Remove ${a.name}`);
+        drawList();
+      } catch (err) { alertBox(err); del.textContent = "Remove"; del.disabled = false; }
+    }
+  });
+  function alertBox(err) { log("Error: " + err.message); }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#save-btn"); btn.disabled = true; btn.textContent = "Saving…";
+    logEl.textContent = "";
+    try {
+      apps = await loadAppsFromRepo(); // get the latest list first
+      const id = editing ? editing.id : (() => { let s = slug(form.name.value), n = s, i = 2; while (apps.some(a => a.id === n)) n = `${s}-${i++}`; return n; })();
+      const prev = apps.find(a => a.id === id) || {};
+      const app = {
+        id, name: form.name.value.trim(), category: form.category.value, type: form.type.value,
+        summary: form.summary.value.trim(), description: form.description.value.trim(),
+        icon: prev.icon || "", screenshots: prev.screenshots || [], url: prev.url || "",
+        downloads: prev.downloads || [], platform: form.platform.value.trim(),
+        version: form.version.value.trim(), updated: new Date().toISOString().slice(0, 10)
+      };
+      const files = [];
+      const stamp = Date.now().toString(36);
+
+      const icon = form.icon.files[0];
+      if (icon) {
+        const p = `assets/apps/${id}/icon-${stamp}.${(icon.name.split(".").pop() || "png").toLowerCase()}`;
+        files.push({ path: p, b64: await fileToB64(icon) }); app.icon = p;
+      }
+      if (form.shots.files.length) {
+        app.screenshots = [];
+        let i = 1;
+        for (const s of form.shots.files) {
+          const p = `assets/apps/${id}/shot-${stamp}-${i++}.${(s.name.split(".").pop() || "png").toLowerCase()}`;
+          files.push({ path: p, b64: await fileToB64(s) }); app.screenshots.push(p);
+        }
+      }
+
+      if (app.type === "web") {
+        app.downloads = [];
+        const dir = [...form.webdir.files];
+        if (dir.length) {
+          const strip = (f) => f.webkitRelativePath.split("/").slice(1).join("/") || f.name;
+          if (!dir.some(f => strip(f).toLowerCase() === "index.html")) throw new Error("The folder needs an index.html file at its top level.");
+          for (const f of dir) {
+            if (/(^|\/)\./.test(strip(f))) continue; // skip hidden files
+            if (f.size > 90 * 1048576) throw new Error(`${f.name} is too big for a web app (90 MB max per file).`);
+            files.push({ path: `apps/${id}/${strip(f)}`, b64: await fileToB64(f) });
+          }
+          app.url = `apps/${id}/index.html`;
+        } else if (form.weburl.value.trim()) {
+          app.url = form.weburl.value.trim();
+        }
+        if (!app.url) throw new Error("Pick the web app's folder or paste a link to it.");
+      } else {
+        app.url = "";
+        const f = form.dlfile.files[0];
+        let url = form.dlurl.value.trim(), size = (prev.downloads?.[0] || {}).size || "";
+        if (f) {
+          try { url = await uploadToRelease(f, id, app.version); size = sizeStr(f.size); }
+          catch (err) {
+            throw new Error(`Upload of the download failed (${err.message}). You can upload it on GitHub instead: open your repo → Releases → "Draft a new release", attach the file, publish, then copy the file's link into "paste a download link".`);
+          }
+        }
+        if (!url) throw new Error("Choose the file to upload or paste a download link.");
+        app.downloads = [{ label: form.dllabel.value.trim() || "Download", url, size }];
+      }
+
+      const idx = apps.findIndex(a => a.id === id);
+      if (idx >= 0) apps[idx] = app; else apps.push(app);
+      files.push({ path: "data/apps.json", b64: utf8ToB64(JSON.stringify(apps, null, 2) + "\n") });
+      await commit(files, `${idx >= 0 ? "Update" : "Add"} ${app.name}`);
+      log(`Done! ${app.name} will appear on the site in about a minute.`);
+      drawList();
+      editing = app;
+    } catch (err) { alertBox(err); }
+    btn.disabled = false; btn.textContent = "Save and publish";
+  });
+
+  // ---------- Sign in ----------
+  async function signIn(t) {
+    token = t;
+    const note = $("#login-note");
+    note.className = "note"; note.textContent = "Checking…";
+    try {
+      apps = await loadAppsFromRepo();
+      try { localStorage.setItem("gh_token", t); } catch (e) {}
+      $("#login").classList.add("hidden"); $("#admin").classList.remove("hidden");
+      drawList();
+    } catch (err) {
+      note.className = "note err";
+      note.textContent = err.status === 401 ? "That token didn't work. Check it was copied fully." : "Couldn't open your repo: " + err.message;
+    }
+  }
+  $("#login-form").addEventListener("submit", (e) => { e.preventDefault(); signIn($("#token").value.trim()); });
+  $("#logout").onclick = () => { try { localStorage.removeItem("gh_token"); } catch (e) {} location.reload(); };
+  let saved = ""; try { saved = localStorage.getItem("gh_token") || ""; } catch (e) {}
+  if (saved) signIn(saved);
+})();
+</script>
+</body>
+</html>

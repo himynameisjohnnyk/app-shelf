@@ -1,0 +1,33 @@
+// =====================================================================
+//  SITE SETTINGS — this is the only file you normally need to edit by hand.
+// =====================================================================
+window.SITE = {
+  // The site name shown at the top of every page. Change it any time.
+  name: "The App Shelf",
+  tagline: "Free games and tools I've built. Play in your browser or download.",
+
+  // Your GitHub repo (used by the admin page to save new apps).
+  github: { owner: "himynameisjohnnyk", repo: "app-shelf", branch: "main" },
+
+  // Ratings database (Supabase). Leave blank until you set it up —
+  // see README.md, "Turn on star ratings".
+  supabase: {
+    url: "",      // e.g. "https://abcdxyz.supabase.co"
+    anonKey: ""   // the long "anon public" key
+  },
+
+  // Your crypto wallet addresses. Paste each address between the quotes.
+  // A coin with an empty address is hidden from the Donate page.
+  wallets: [
+    { coin: "Bitcoin",  symbol: "BTC",  scheme: "bitcoin",  address: "" },
+    { coin: "Ethereum", symbol: "ETH",  scheme: "ethereum", address: "" },
+    { coin: "Solana",   symbol: "SOL",  scheme: "solana",   address: "" },
+    { coin: "Algorand", symbol: "ALGO", scheme: "algorand", address: "" }
+  ],
+
+  categories: [
+    { id: "games",     label: "Games" },
+    { id: "utilities", label: "Utilities" },
+    { id: "other",     label: "Other" }
+  ]
+};
