@@ -7,7 +7,9 @@ window.SITE = {
   tagline: "Free games and tools I've built. Play in your browser or download.",
 
   // Look of the site: "neon", "space", "forest", "blueprint", or "plain".
-  theme: "space",
+  theme: "blueprint",
+  // Blueprint only: the interactive 3D background. Set to false for a flat look.
+  background3d: true,
 
   // Your GitHub repo (used by the admin page to save new apps).
   github: { owner: "himynameisjohnnyk", repo: "app-shelf", branch: "main" },

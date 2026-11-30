@@ -23,7 +23,7 @@
   let look = S.theme || "plain";
   if (S.themePicker) {
     const fromUrl = new URLSearchParams(location.search).get("look");
-    try { look = fromUrl || localStorage.getItem("preview_look") || look; } catch (e) { look = fromUrl || look; }
+    try { look = fromUrl || localStorage.getItem("preview_look_v2") || look; } catch (e) { look = fromUrl || look; }
   }
   applyLook(look);
 
@@ -121,6 +121,14 @@
     try { return Number(localStorage.getItem("my_rating_" + appId)) || 0; } catch (e) { return 0; }
   }
 
+  // ---------- 3D background (Blueprint theme) ----------
+  function loadScript(src) {
+    return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  }
+  function load3d() {
+    loadScript("assets/vendor/three-bundle.js").then(() => loadScript("assets/bg3d.js")).catch(() => {});
+  }
+
   // ---------- Header / footer ----------
   function renderChrome(active) {
     document.title = document.title ? `${document.title} · ${S.name}` : S.name;
@@ -137,6 +145,7 @@
     footer.className = "site-footer";
     footer.innerHTML = `<div class="wrap"><span>© ${new Date().getFullYear()} ${esc(S.name)}. All apps are free.</span><a href="donate.html">Support my work</a></div>`;
     document.body.append(footer);
+    if (look === "blueprint" && S.background3d !== false) load3d();
     if (S.themePicker) {
       const box = document.createElement("div");
       box.className = "look-picker";
@@ -144,8 +153,11 @@
         .map(([id, l]) => `<button class="tab small ${id === look ? "active" : ""}" data-look="${id}">${esc(l.label)}</button>`).join("");
       box.addEventListener("click", e => {
         const b = e.target.closest("[data-look]"); if (!b) return;
-        look = b.dataset.look; applyLook(look);
-        try { localStorage.setItem("preview_look", look); } catch (err) {}
+        const was = look;
+        look = b.dataset.look;
+        try { localStorage.setItem("preview_look_v2", look); } catch (err) {}
+        if (was === "blueprint" || look === "blueprint") { location.reload(); return; }
+        applyLook(look);
         box.querySelectorAll("[data-look]").forEach(x => x.classList.toggle("active", x.dataset.look === look));
       });
       document.body.append(box);
