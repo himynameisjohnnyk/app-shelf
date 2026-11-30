@@ -29,7 +29,7 @@
 
   let actions = "";
   if (app.type === "web" && app.url) {
-    actions += `<a class="btn" href="${esc(app.url)}" target="_blank" rel="noopener">▶ Launch in browser</a>`;
+    actions += `<a class="btn" href="play.html?id=${encodeURIComponent(app.id)}">▶ Launch in browser</a>`;
   }
   (app.downloads || []).forEach(d => {
     actions += d.url

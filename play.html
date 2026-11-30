@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+<script src="assets/site.js"></script>
+<style>
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .playbar {
+    flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
+    background: var(--surface); border-bottom: 1px solid var(--border); z-index: 5;
+  }
+  .playbar .title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-weight: 600; overflow: hidden; }
+  .playbar .title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .playbar .icon { width: 28px; height: 28px; font-size: 13px; border-radius: 7px; }
+  .stage { flex: 1; position: relative; background: #000; }
+  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  @media (max-width: 560px) { .playbar .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<div class="playbar">
+  <a class="btn small" href="index.html" id="back">← Back to&nbsp;<span id="site-name"></span></a>
+  <div class="title" id="title"></div>
+  <a class="btn secondary small" id="details" href="#">Details &amp; rating</a>
+  <button class="btn secondary small hide-sm" id="fs" type="button">⛶ Full screen</button>
+  <a class="btn secondary small hide-sm" id="newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
+</div>
+<div class="stage" id="stage"></div>
+<script>
+(async function () {
+  const { esc, iconHtml, loadApps } = Shelf;
+  document.getElementById("site-name").textContent = SITE.name;
+  const id = new URLSearchParams(location.search).get("id");
+  let app;
+  try { app = (await loadApps()).find(a => a.id === id); } catch (e) {}
+  const stage = document.getElementById("stage");
+  if (!app || !app.url) { stage.innerHTML = `<p class="empty" style="color:#ccc">That app wasn't found.</p>`; return; }
+  document.title = app.name + " · " + SITE.name;
+  document.getElementById("title").innerHTML = iconHtml(app) + `<span>${esc(app.name)}</span>`;
+  document.getElementById("details").href = "app.html?id=" + encodeURIComponent(app.id);
+  document.getElementById("newtab").href = app.url;
+  const frame = document.createElement("iframe");
+  frame.src = app.url;
+  frame.title = app.name;
+  frame.allow = "fullscreen; autoplay; gamepad; clipboard-write";
+  frame.setAttribute("allowfullscreen", "");
+  stage.appendChild(frame);
+  frame.focus();
+  document.getElementById("fs").onclick = () => {
+    const el = stage;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) Promise.resolve(req.call(el)).catch(() => {});
+  };
+})();
+</script>
+</body>
+</html>
