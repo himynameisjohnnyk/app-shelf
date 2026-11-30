@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main>
+  <div class="wrap" id="root">
+    <a class="back" href="index.html">← All apps</a>
+  </div>
+</main>
+<script>
+(async function () {
+  const { esc, catLabel, platformPills, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome } = Shelf;
+  renderChrome("apps");
+  const root = document.getElementById("root");
+  const id = new URLSearchParams(location.search).get("id");
+  let app;
+  try { app = (await loadApps()).find(a => a.id === id); } catch (e) {}
+  if (!app) { root.insertAdjacentHTML("beforeend", `<p class="empty">That app wasn't found.</p>`); return; }
+  document.title = app.name + " · " + SITE.name;
+
+  let actions = "";
+  if (app.type === "web" && app.url) {
+    actions += `<a class="btn" href="${esc(app.url)}" target="_blank" rel="noopener">▶ Launch in browser</a>`;
+  }
+  (app.downloads || []).forEach(d => {
+    actions += d.url
+      ? `<a class="btn ${app.type === "web" ? "secondary" : ""}" href="${esc(d.url)}" target="_blank" rel="noopener">⬇ ${esc(d.label || "Download")}${d.size ? ` <span style="opacity:.75;font-weight:400">${esc(d.size)}</span>` : ""}</a>`
+      : `<button class="btn" disabled title="Not uploaded yet">⬇ ${esc(d.label || "Download")} (coming soon)</button>`;
+  });
+
+  const shots = (app.screenshots || []).length
+    ? `<div class="shots">${app.screenshots.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" alt="Screenshot of ${esc(app.name)}" loading="lazy"></a>`).join("")}</div>` : "";
+
+  root.insertAdjacentHTML("beforeend", `
+    <div class="detail-head">
+      ${iconHtml(app, "lg")}
+      <div style="flex:1;min-width:220px">
+        <h1>${esc(app.name)}</h1>
+        <div class="meta">
+          <span class="pill">${esc(catLabel(app.category))}</span>
+          ${platformPills(app)}
+          <span id="avg"></span>
+        </div>
+        <div class="actions">${actions}</div>
+      </div>
+    </div>
+    <div class="layout">
+      <div>
+        ${shots}
+        <div class="panel"><h2>About</h2><div class="desc">${esc(app.description || app.summary)}</div></div>
+      </div>
+      <aside>
+        <div class="panel">
+          <h2>Rate this app</h2>
+          <div class="rate-input" id="rate" role="radiogroup" aria-label="Your rating">
+            ${[1,2,3,4,5].map(n => `<button type="button" data-n="${n}" role="radio" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}
+          </div>
+          <p class="note" id="rate-note"></p>
+        </div>
+        <div class="panel">
+          <h2>Details</h2>
+          <dl class="facts">
+            ${app.version ? `<dt>Version</dt><dd>${esc(app.version)}</dd>` : ""}
+            ${app.platform ? `<dt>Runs on</dt><dd>${esc(app.platform)}</dd>` : ""}
+            ${app.updated ? `<dt>Updated</dt><dd>${esc(app.updated)}</dd>` : ""}
+            <dt>Price</dt><dd>Free</dd>
+          </dl>
+        </div>
+        <div class="panel">
+          <h2>Enjoying it?</h2>
+          <p class="note" style="margin:0 0 12px">All apps here are free. If you'd like to say thanks, you can tip in crypto.</p>
+          <a class="btn secondary small" href="donate.html">Donate</a>
+        </div>
+      </aside>
+    </div>`);
+
+  const rateEl = document.getElementById("rate"), note = document.getElementById("rate-note");
+  let mine = myRating(app.id);
+  const paint = (n) => rateEl.querySelectorAll("button").forEach(b => { b.classList.toggle("on", +b.dataset.n <= n); b.setAttribute("aria-checked", +b.dataset.n === mine); });
+  paint(mine);
+  if (mine) note.textContent = `You rated this ${mine} star${mine > 1 ? "s" : ""}. Click to change it.`;
+  if (!ratingsOn()) note.textContent = "Ratings will open soon.";
+  rateEl.addEventListener("mouseover", e => { const b = e.target.closest("button"); if (b) paint(+b.dataset.n); });
+  rateEl.addEventListener("mouseleave", () => paint(mine));
+  rateEl.addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const n = +b.dataset.n;
+    note.className = "note"; note.textContent = "Saving…";
+    try {
+      await rate(app.id, n);
+      mine = n; paint(mine);
+      note.className = "note ok"; note.textContent = `Thanks! You rated this ${n} star${n > 1 ? "s" : ""}.`;
+      showAvg();
+    } catch (err) { note.className = "note err"; note.textContent = err.message; paint(mine); }
+  });
+
+  async function showAvg() {
+    const r = (await getRatings())[app.id] || {};
+    document.getElementById("avg").innerHTML = r.count ? starsHtml(r.avg, r.count) : (ratingsOn() ? "No ratings yet" : "");
+  }
+  showAvg();
+})();
+</script>
+</body>
+</html>
