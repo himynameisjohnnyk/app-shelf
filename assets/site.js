@@ -40,7 +40,7 @@
     return app.type === "web" ? ["web"] : ["desktop"];
   }
   function platformPills(app) {
-    return appPlatforms(app).map(id => {
+    return (app.comingSoon ? `<span class="pill soon">Coming soon</span>` : "") + appPlatforms(app).map(id => {
       const p = (S.platforms || []).find(p => p.id === id);
       return `<span class="pill plat-${esc(id)}">${esc(p ? p.label : id)}</span>`;
     }).join("");
