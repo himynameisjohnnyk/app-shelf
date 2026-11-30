@@ -30,7 +30,7 @@
   }
 
   // ---------- Ratings (Supabase) ----------
-  const ratingsOn = () => !!(S.supabase && S.supabase.url && S.supabase.anonKey);
+  const ratingsOn = () => !!S.demoRatings || !!(S.supabase && S.supabase.url && S.supabase.anonKey);
   const sbHeaders = () => ({ apikey: S.supabase.anonKey, Authorization: "Bearer " + S.supabase.anonKey, "Content-Type": "application/json" });
 
   function clientId() {
@@ -44,7 +44,16 @@
   }
 
   // Returns { appId: { avg, count } }
+  // Preview-only mode: ratings saved in this browser so the stars can be tried out.
+  const demo = () => !!S.demoRatings;
+  function demoAll() { try { return JSON.parse(localStorage.getItem("demo_ratings") || "{}"); } catch (e) { return {}; } }
+
   async function getRatings() {
+    if (demo()) {
+      const out = {};
+      Object.entries(demoAll()).forEach(([id, n]) => (out[id] = { avg: n, count: 1 }));
+      return out;
+    }
     if (!ratingsOn()) return {};
     try {
       const res = await fetch(`${S.supabase.url}/rest/v1/rating_summary?select=app_id,avg_stars,rating_count`, { headers: sbHeaders() });
@@ -57,6 +66,11 @@
   }
 
   async function rate(appId, stars) {
+    if (demo()) {
+      const all = demoAll(); all[appId] = stars;
+      try { localStorage.setItem("demo_ratings", JSON.stringify(all)); localStorage.setItem("my_rating_" + appId, String(stars)); } catch (e) {}
+      return;
+    }
     if (!ratingsOn()) throw new Error("Ratings aren't switched on yet.");
     const res = await fetch(`${S.supabase.url}/rest/v1/rpc/rate_app`, {
       method: "POST", headers: sbHeaders(),
