@@ -25,6 +25,14 @@ window.SITE = {
     { coin: "Algorand", symbol: "ALGO", scheme: "algorand", address: "" }
   ],
 
+  // Platform filters. Each app can be tagged with one or more.
+  platforms: [
+    { id: "web",     label: "Web" },
+    { id: "desktop", label: "Desktop" },
+    { id: "android", label: "Android / Samsung" },
+    { id: "ios",     label: "iPhone / iPad" }
+  ],
+
   categories: [
     { id: "games",     label: "Games" },
     { id: "utilities", label: "Utilities" },

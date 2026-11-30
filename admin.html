@@ -64,10 +64,13 @@
           <label>Screenshots <span class="hint">Pick one or more. Optional.</span><input type="file" name="shots" accept="image/*" multiple></label>
         </div>
 
-        <label>What kind of app is it?
+        <div class="form" style="gap:6px"><span style="font-weight:500;font-size:14px">Platforms <span class="hint">Tick every one it runs on. These drive the Platform filter.</span></span>
+          <div class="checks" id="plat-checks"></div></div>
+
+        <label>How do people get it?
           <select name="type">
             <option value="web">Web app (plays in the browser)</option>
-            <option value="download">Download (Windows installer or zip)</option>
+            <option value="download">Download or store link (installer, zip, APK, App Store)</option>
           </select>
         </label>
 
@@ -78,7 +81,7 @@
         </div>
 
         <div id="dl-fields" class="form hidden">
-          <label>Upload the installer or zip <span class="hint">Up to 2 GB. Leave empty to keep the current download.</span>
+          <label>Upload the installer or zip <span class="hint">Up to 2 GB: a Windows installer or zip, or an Android .apk. Leave empty to keep the current one. iPhone apps can't be installed from a file, so paste the App Store or TestFlight link instead.</span>
             <input type="file" name="dlfile"></label>
           <div class="row2">
             <label>Button text <input type="text" name="dllabel" placeholder="Windows (zip)"></label>
@@ -104,6 +107,9 @@
   let token = "", apps = [], editing = null;
   const $ = (s) => document.querySelector(s);
   const form = $("#app-form");
+  $("#plat-checks").innerHTML = SITE.platforms.map(p => `<label><input type="checkbox" name="plat" value="${p.id}"> ${esc(p.label)}</label>`).join("");
+  const setPlats = (list) => form.querySelectorAll("[name=plat]").forEach(c => c.checked = list.includes(c.value));
+  const getPlats = () => [...form.querySelectorAll("[name=plat]:checked")].map(c => c.value);
   form.category.innerHTML = SITE.categories.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join("");
 
   // ---------- GitHub helpers ----------
@@ -171,13 +177,14 @@
   function drawList() {
     $("#list").innerHTML = apps.length ? apps.map((a, i) => `
       <div class="admin-item">${iconHtml(a)}
-        <div class="grow"><strong>${esc(a.name)}</strong><br><small>${esc(catLabel(a.category))} · ${a.type === "web" ? "Web app" : "Download"}</small></div>
+        <div class="grow"><strong>${esc(a.name)}</strong><br><small>${esc(catLabel(a.category))} · ${Shelf.appPlatforms(a).map(id => (SITE.platforms.find(p => p.id === id) || {}).label || id).join(", ")}</small></div>
         <a class="btn secondary small" href="app.html?id=${encodeURIComponent(a.id)}" target="_blank">View</a>
         <button class="btn secondary small" data-edit="${i}">Edit</button>
         <button class="btn danger small" data-del="${i}">Remove</button>
       </div>`).join("") : `<p class="note">No apps yet. Click "Add app".</p>`;
   }
 
+  form.type.addEventListener("change", () => { const cur = getPlats().join(); if (cur === "" || cur === "web" || cur === "desktop") setPlats(form.type.value === "web" ? ["web"] : ["desktop"]); });
   function toggleType() {
     const web = form.type.value === "web";
     $("#web-fields").classList.toggle("hidden", !web);
@@ -195,6 +202,7 @@
       const d = (app.downloads || [])[0];
       if (d) { form.dllabel.value = d.label || ""; form.dlurl.value = d.url || ""; }
     }
+    setPlats(app ? Shelf.appPlatforms(app) : ["web"]);
     toggleType();
     $("#editor").classList.remove("hidden");
     $("#editor").scrollIntoView({ behavior: "smooth" });
@@ -228,11 +236,13 @@
       const prev = apps.find(a => a.id === id) || {};
       const app = {
         id, name: form.name.value.trim(), category: form.category.value, type: form.type.value,
+        platforms: getPlats(),
         summary: form.summary.value.trim(), description: form.description.value.trim(),
         icon: prev.icon || "", screenshots: prev.screenshots || [], url: prev.url || "",
         downloads: prev.downloads || [], platform: form.platform.value.trim(),
         version: form.version.value.trim(), updated: new Date().toISOString().slice(0, 10)
       };
+      if (!app.platforms.length) throw new Error("Tick at least one platform.");
       const files = [];
       const stamp = Date.now().toString(36);
 

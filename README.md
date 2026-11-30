@@ -41,6 +41,9 @@ Keep the token private. Anyone who has it can change your site. If it leaks, del
 On `admin.html` click **+ Add app**, fill in the form, and click **Save and publish**.
 
 - **Web app:** pick the folder that has your `index.html` in it. The whole folder gets uploaded.
+- **Platforms:** tick every platform the app runs on (Web, Desktop, Android / Samsung, iPhone / iPad). Visitors can filter by these.
+- **Android apps:** upload the `.apk` file like any other download.
+- **iPhone apps:** Apple doesn't allow installing from a file, so paste your App Store or TestFlight link into "paste a download link".
 - **Download:** pick the installer or zip (up to 2 GB). It's stored in GitHub Releases, which is free.
   If the upload ever fails, upload the file on GitHub yourself (repo → **Releases** → **Draft a new release** → attach the file → **Publish**),
   then right-click the file → copy link, and paste it into "paste a download link".

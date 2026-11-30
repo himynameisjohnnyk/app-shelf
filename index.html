@@ -18,7 +18,10 @@
       <p id="hero-tagline"></p>
     </section>
     <div class="toolbar">
-      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="filters">
+        <div class="filter-row"><span class="filter-label">Type</span><div class="tabs" id="tabs" role="tablist" aria-label="Category"></div></div>
+        <div class="filter-row"><span class="filter-label">Platform</span><div class="tabs" id="ptabs" role="tablist" aria-label="Platform"></div></div>
+      </div>
       <input class="search" id="search" type="search" placeholder="Search apps…" aria-label="Search apps">
     </div>
     <div class="grid" id="grid"></div>
@@ -27,18 +30,27 @@
 </main>
 <script>
 (async function () {
-  const { esc, catLabel, iconHtml, starsHtml, loadApps, getRatings, renderChrome } = Shelf;
+  const { esc, catLabel, appPlatforms, platformPills, iconHtml, starsHtml, loadApps, getRatings, renderChrome } = Shelf;
   renderChrome("apps");
   document.getElementById("hero-title").textContent = SITE.name;
   document.getElementById("hero-tagline").textContent = SITE.tagline;
 
-  let apps = [], ratings = {}, cat = "all", q = "";
+  let apps = [], ratings = {}, cat = "all", plat = "all", q = "";
   const tabs = [{ id: "all", label: "All" }, ...SITE.categories];
   const tabsEl = document.getElementById("tabs");
 
   function drawTabs() {
     tabsEl.innerHTML = tabs.map(t => `<button class="tab ${t.id === cat ? "active" : ""}" data-cat="${t.id}" role="tab" aria-selected="${t.id === cat}">${esc(t.label)}</button>`).join("");
   }
+  const ptabs = [{ id: "all", label: "All" }, ...SITE.platforms];
+  const ptabsEl = document.getElementById("ptabs");
+  function drawPtabs() {
+    ptabsEl.innerHTML = ptabs.map(t => `<button class="tab small ${t.id === plat ? "active" : ""}" data-plat="${t.id}" role="tab" aria-selected="${t.id === plat}">${esc(t.label)}</button>`).join("");
+  }
+  ptabsEl.addEventListener("click", e => {
+    const b = e.target.closest("[data-plat]"); if (!b) return;
+    plat = b.dataset.plat; drawPtabs(); draw();
+  });
   tabsEl.addEventListener("click", e => {
     const b = e.target.closest("[data-cat]"); if (!b) return;
     cat = b.dataset.cat; drawTabs(); draw();
@@ -47,6 +59,7 @@
 
   function draw() {
     const list = apps.filter(a => (cat === "all" || a.category === cat) &&
+      (plat === "all" || appPlatforms(a).includes(plat)) &&
       (!q || (a.name + " " + a.summary).toLowerCase().includes(q)));
     document.getElementById("grid").innerHTML = list.map(a => {
       const r = ratings[a.id] || {};
@@ -54,7 +67,7 @@
         <div class="card-top">${iconHtml(a)}<div>
           <h3>${esc(a.name)}</h3>
           <div class="pills"><span class="pill">${esc(catLabel(a.category))}</span>
-          <span class="pill ${a.type}">${a.type === "web" ? "Play in browser" : "Download"}</span></div>
+          ${platformPills(a)}</div>
         </div></div>
         <p>${esc(a.summary)}</p>
         <div class="card-bottom"><span>${starsHtml(r.avg, r.count)}</span><span>${esc(a.platform || "")}</span></div>
@@ -63,7 +76,7 @@
     document.getElementById("empty").classList.toggle("hidden", list.length > 0);
   }
 
-  drawTabs();
+  drawTabs(); drawPtabs();
   try { apps = await loadApps(); } catch (e) { document.getElementById("empty").textContent = "Couldn't load the apps list."; }
   draw();
   ratings = await getRatings();

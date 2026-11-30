@@ -9,6 +9,18 @@
     return c ? c.label : "Other";
   }
 
+  // Which platforms an app runs on (older entries fall back to their type).
+  function appPlatforms(app) {
+    if (Array.isArray(app.platforms) && app.platforms.length) return app.platforms;
+    return app.type === "web" ? ["web"] : ["desktop"];
+  }
+  function platformPills(app) {
+    return appPlatforms(app).map(id => {
+      const p = (S.platforms || []).find(p => p.id === id);
+      return `<span class="pill plat-${esc(id)}">${esc(p ? p.label : id)}</span>`;
+    }).join("");
+  }
+
   // Coloured letter tile used when an app has no icon image.
   function iconHtml(app, cls = "") {
     if (app.icon) return `<img class="icon ${cls}" src="${esc(app.icon)}" alt="">`;
@@ -102,5 +114,5 @@
     document.body.append(footer);
   }
 
-  window.Shelf = { esc, catLabel, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome };
+  window.Shelf = { esc, catLabel, appPlatforms, platformPills, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome };
 })();

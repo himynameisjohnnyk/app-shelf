@@ -139,3 +139,13 @@ dl.facts dd { margin: 0; }
 .hidden { display: none !important; }
 .wallets .panel + .panel { margin-top: 0; }
 .card-top .pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.filters { display: grid; gap: 10px; }
+.filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.filter-label { color: var(--muted); font-size: 13px; font-weight: 500; min-width: 64px; }
+.tab.small { padding: 5px 12px; font-size: 13px; }
+.pill.plat-web { color: #7ee2a8; border-color: #23533a; background: #11261b; }
+.pill.plat-desktop { color: #9cc3ff; border-color: #24406b; background: #111e33; }
+.pill.plat-android { color: #b7e36b; border-color: #3f5520; background: #1a230e; }
+.pill.plat-ios { color: #d6c2ff; border-color: #44356b; background: #1d1630; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.checks label { display: flex; align-items: center; gap: 6px; font-weight: 400; }
