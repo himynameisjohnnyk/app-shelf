@@ -43,7 +43,47 @@
   // ---------- helpers ----------
   const lineMat = (color, opacity = 1) => new T.LineBasicMaterial({ color: color.clone(), transparent: true, opacity, depthWrite: false });
   function edges(geom, color = BLUE, opacity = 0.9, angle = 15) {
-    return new T.LineSegments(new T.EdgesGeometry(geom, angle), lineMat(color, opacity));
+    const l = new T.LineSegments(new T.EdgesGeometry(geom, angle), lineMat(color, opacity));
+    l.userData.src = geom;
+    return l;
+  }
+  // Holographic glass: faint surface, bright rim (fresnel) and moving scan lines
+  const holoU = { uTime: { value: 0 } };
+  function holoMat(color, strength = 0.5) {
+    return new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      uniforms: { uTime: holoU.uTime, uColor: { value: color.clone() }, uStr: { value: strength } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vY = wp.y; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uStr; varying vec3 vN; varying vec3 vV; varying float vY;
+        void main() {
+          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+          float scan = 0.6 + 0.4 * sin(vY * 26.0 - uTime * 3.0);
+          float a = (0.05 + f * 0.8) * uStr * scan;
+          gl_FragColor = vec4(uColor * a, 1.0);
+        }`
+    });
+  }
+  const holo = (geom, color = BLUE, str = 0.5) => new T.Mesh(geom, holoMat(color, str));
+  // Light beam from a floor pedestal up to a model
+  function beamMat(color) {
+    return new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      uniforms: { uTime: holoU.uTime, uColor: { value: color.clone() }, uStr: { value: 0.5 } },
+      vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() { vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uStr; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.4);
+          float bands = 0.65 + 0.35 * sin(vUv.y * 38.0 - uTime * 5.0);
+          float a = pow(1.0 - vUv.y, 1.6) * (0.15 + 0.85 * f) * bands * uStr;
+          gl_FragColor = vec4(uColor * a, 1.0);
+        }`
+    });
   }
   function circle(r, color = BLUE, opacity = 0.8, seg = 96) {
     const pts = [];
@@ -92,7 +132,8 @@
   const floorMat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     extensions: { derivatives: true },
-    uniforms: { uTime: { value: 0 }, uColor: { value: BLUE_DIM.clone() }, uAccent: { value: ORANGE.clone() }, uPulses: { value: pulses } },
+    uniforms: { uTime: { value: 0 }, uColor: { value: BLUE_DIM.clone() }, uAccent: { value: ORANGE.clone() }, uPulses: { value: pulses },
+      uMouse: { value: new T.Vector3(0, 0, 0) }, uReveal: { value: 0 }, uOrigin: { value: new T.Vector2(4, 0) } },
     vertexShader: `
       varying vec3 vW;
       void main() {
@@ -102,6 +143,7 @@
       }`,
     fragmentShader: `
       uniform float uTime; uniform vec3 uColor; uniform vec3 uAccent; uniform vec4 uPulses[4];
+      uniform vec3 uMouse; uniform float uReveal; uniform vec2 uOrigin;
       varying vec3 vW;
       float grid(vec2 p, float s, float w) {
         vec2 q = p / s;
@@ -128,7 +170,13 @@
         pa += smoothstep(0.6, 0.0, d0) * 0.45 * (1.0 - tt / 7.0);
         float fade = exp(-vDist * 0.045);
         vec3 col = uColor * l + uAccent * axis * 0.35 + uAccent * pa * (0.35 + l);
-        gl_FragColor = vec4(col * fade, 1.0);
+        float md = length(vP - uMouse.xy);
+        float mg = exp(-md * md / 9.0) * uMouse.z;
+        col += (vec3(0.55, 0.8, 1.0) * l * 2.2 + vec3(0.03, 0.06, 0.12)) * mg;
+        float rd = length(vP - uOrigin);
+        float rv = smoothstep(uReveal, uReveal - 10.0, rd);
+        float edge = smoothstep(1.6, 0.0, abs(rd - uReveal)) * (1.0 - step(150.0, uReveal));
+        gl_FragColor = vec4((col * rv + uAccent * edge * 0.9) * fade, 1.0);
       }`
   });
   const floor = new T.Mesh(new T.PlaneGeometry(400, 400), floorMat);
@@ -174,8 +222,10 @@
   function part(obj, dir) { core.add(obj); parts.push({ obj, dir: new T.Vector3(...dir) }); return obj; }
 
   const ico = part(edges(new T.IcosahedronGeometry(2.1, 1), BLUE, 0.85, 1), [0, 0, 0]);
+  ico.add(holo(new T.IcosahedronGeometry(2.08, 3), BLUE, 0.4));
   const cube = part(new T.Group(), [0, 0, 0]);
   cube.add(edges(new T.BoxGeometry(1.7, 1.7, 1.7), ORANGE, 0.95));
+  cube.add(holo(new T.BoxGeometry(1.7, 1.7, 1.7), ORANGE, 0.3));
   { // cube details: corner brackets + inner dashed cube + face crosses
     const lb = new LB(), s = 0.85, k = 0.22;
     [-1, 1].forEach(sx => [-1, 1].forEach(sy => [-1, 1].forEach(sz => {
@@ -201,6 +251,8 @@
     for (let i = 0; i < 4; i++) lb.seg([-0.12 + i * 0.08, -0.12, 0.08], [-0.12 + i * 0.08, 0.12, 0.08]);
     innerOct.add(lb.build(BLUE, 1));
     innerOct.add(edges(new T.OctahedronGeometry(0.22), ORANGE, 1));
+    const heart = holo(new T.SphereGeometry(0.34, 24, 16), ORANGE, 1.4); innerOct.add(heart);
+    ticks.push((dt, tt) => heart.scale.setScalar(1 + Math.sin(tt * 3) * 0.12));
   }
   // Coordinate axes with arrowheads and X / Y / Z tags
   {
@@ -424,8 +476,26 @@
     g.add(hit);
     const mats = [];
     model.traverse(o => { if (o.material && o.material.color) mats.push({ m: o.material, base: o.material.color.clone() }); });
+    const solids = [];
+    model.traverse(o => { if (o.userData.src && o.userData.src.type !== "PlaneGeometry") solids.push(o); });
+    const holos = solids.map(o => { const h = holo(o.userData.src, BLUE, 0.45); o.add(h); return h; });
     scene.add(g);
-    const s = { g, spin, hit, mats, base: g.position.clone(), phase: Math.random() * 6.28, rs: 0.15 + Math.random() * 0.2, hover: 0, boost: 0, scale };
+    // floor pedestal + light beam
+    const ped = new T.Group();
+    ped.position.set(pos[0], -2.97, pos[2]);
+    const rr = 1.05 * scale;
+    const pl = new LB((x, y, z) => [x, z, -y]);
+    pl.circ(0, 0, rr, 0, 64).circ(0, 0, rr * 0.72, 0, 48);
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; pl.seg([Math.cos(a) * rr, Math.sin(a) * rr, 0], [Math.cos(a) * (rr + 0.15), Math.sin(a) * (rr + 0.15), 0]); }
+    ped.add(pl.build(ORANGE, 0.55));
+    const beamH = Math.max(0.5, pos[1] + 3 - 0.7 * scale);
+    const bm = beamMat(BLUE);
+    const beam = new T.Mesh(new T.CylinderGeometry(rr * 0.4, rr * 0.7, beamH, 40, 1, true), bm);
+    beam.position.y = beamH / 2;
+    beam.geometry.rotateX(Math.PI); // fade toward the model
+    ped.add(beam);
+    scene.add(ped);
+    const s = { g, spin, hit, mats, holos, ped, beam, bm, base: g.position.clone(), phase: Math.random() * 6.28, rs: 0.15 + Math.random() * 0.2, hover: 0, boost: 0, scale };
     sats.push(s);
     return s;
   }
@@ -461,14 +531,39 @@
   const dust = new T.Points(pGeo, new T.PointsMaterial({ color: BLUE, map: new T.CanvasTexture(dotC), size: small ? 0.12 : 0.1, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
   scene.add(dust);
 
+  // ---------- data links: core -> every model, with light pulses ----------
+  const linkPos = new Float32Array(sats.length * 6);
+  const linkGeo = new T.BufferGeometry(); linkGeo.setAttribute("position", new T.BufferAttribute(linkPos, 3));
+  const links = new T.LineSegments(linkGeo, lineMat(BLUE, 0.22));
+  scene.add(links);
+  const PPL = 3, pulsePos = new Float32Array(sats.length * PPL * 3);
+  const pulseGeo = new T.BufferGeometry(); pulseGeo.setAttribute("position", new T.BufferAttribute(pulsePos, 3));
+  const pulsePts = new T.Points(pulseGeo, new T.PointsMaterial({ color: ORANGE, map: dust.material.map, size: 0.32, transparent: true, opacity: 1, depthWrite: false, blending: T.AdditiveBlending }));
+  scene.add(pulsePts);
+
   // ---------- post-processing (bloom glow) ----------
-  let composer = null, bloom = null;
+  let composer = null, bloom = null, finish = null;
   function setupBloom() {
     if (!useBloom || !T.EffectComposer || !T.UnrealBloomPass) { composer = null; return; }
     composer = new T.EffectComposer(renderer);
     composer.addPass(new T.RenderPass(scene, camera));
     bloom = new T.UnrealBloomPass(new T.Vector2(innerWidth / 2, innerHeight / 2), 0.85, 0.45, 0.3);
     composer.addPass(bloom);
+    finish = new T.ShaderPass({
+      uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; varying vec2 vUv;
+        float rand(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main() {
+          vec2 d = vUv - 0.5; float r2 = dot(d, d);
+          vec2 off = d * r2 * 0.014;
+          vec3 c = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+          c *= 1.0 - smoothstep(0.16, 0.7, r2) * 0.6;
+          c += (rand(vUv * 917.0 + fract(uTime * 7.0)) - 0.5) * 0.03;
+          gl_FragColor = vec4(c, 1.0);
+        }`
+    });
+    composer.addPass(finish);
     composer.setSize(innerWidth, innerHeight);
   }
   setupBloom();
@@ -477,7 +572,8 @@
   function layout() {
     const w = innerWidth;
     core.position.set(w > 1000 ? 5.2 : w > 700 ? 3.5 : 0.6, w > 700 ? 1.6 : 6.2, w > 700 ? 0 : -6);
-    core.scale.setScalar(w > 700 ? 1 : 0.75);
+    core.userData.base = w > 700 ? 1 : 0.75;
+    core.scale.setScalar(core.userData.base);
   }
   layout();
 
@@ -491,15 +587,18 @@
   // ---------- interaction ----------
   const pointer = new T.Vector2(0, 0), pointerSmooth = new T.Vector2(0, 0);
   const ray = new T.Raycaster();
-  let hovered = null, explode = 0, explodeT = -1, scrollP = 0;
+  let hovered = null, explode = 0, explodeT = -1, scrollP = 0, fly = null, mouseGlow = 0;
+  const mouseFloor = new T.Vector2(0, 0);
   const isUI = (el) => el && el.closest && el.closest("a,button,input,textarea,select,label,.card,.panel,.look-picker,.bg3d-hud,.site-header");
   const fmt = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(3);
 
   function onMove(x, y, target) {
     pointer.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
     hudXY.textContent = `X ${fmt(pointer.x)}  Y ${fmt(pointer.y)}`;
+    ray.setFromCamera(pointer, camera);
+    const fh = ray.intersectObject(floor)[0];
+    if (fh) mouseFloor.set(fh.point.x, fh.point.z);
     if (!isUI(target)) {
-      ray.setFromCamera(pointer, camera);
       const hit = ray.intersectObjects(sats.map(s => s.hit).concat(coreHit))[0];
       hovered = hit ? (hit.object === coreHit ? "core" : sats.find(s => s.hit === hit.object)) : null;
       document.documentElement.classList.toggle("bg3d-pointer", !!hovered);
@@ -511,7 +610,7 @@
     onMove(e.clientX, e.clientY, e.target);
     ray.setFromCamera(pointer, camera);
     if (hovered === "core") { explodeT = 0; }
-    else if (hovered) { hovered.boost = 1; }
+    else if (hovered) { hovered.boost = 1; fly = { s: hovered, t: 0 }; }
     const f = ray.intersectObject(floor)[0];
     if (f) {
       pulses[pulseIdx].set(f.point.x, f.point.z, floorMat.uniforms.uTime.value, 0);
@@ -534,6 +633,14 @@
   let running = true, frames = 0, fpsTime = 0, perfChecked = false, slowFrames = 0, t = 0;
   document.addEventListener("visibilitychange", () => { running = !document.hidden; if (running) { clock.getDelta(); loop(); } });
   const speed = reduceMotion ? 0.15 : 1;
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const easeOut = (v) => 1 - Math.pow(1 - v, 3);
+  const easeInOut = (v) => v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+  const easeBack = (v) => { const c = 1.7; return v <= 0 ? 0 : 1 + (c + 1) * Math.pow(v - 1, 3) + c * Math.pow(v - 1, 2); };
+  let introT = (reduceMotion || focus) ? 99 : 0;
+  const INTRO = 3.4;
+  const camStart = new T.Vector3(-4, 19, 36), camBase = camera.position.clone(), lookBase = new T.Vector3();
+  if (introT < INTRO) camera.position.copy(camStart);
   const tmpC = new T.Color();
 
   function loop() {
@@ -542,6 +649,14 @@
     const dt = Math.min(clock.getDelta(), 0.05);
     t += dt * speed;
     floorMat.uniforms.uTime.value += dt;
+    holoU.uTime.value += dt;
+    if (finish) finish.uniforms.uTime.value += dt;
+    introT += dt;
+    const ip = clamp01(introT / INTRO);
+    floorMat.uniforms.uReveal.value = easeOut(clamp01(introT / 2.4)) * 160;
+    floorMat.uniforms.uOrigin.value.set(core.position.x, core.position.z);
+    mouseGlow += ((introT > INTRO ? 1 : 0) - mouseGlow) * Math.min(1, dt * 3);
+    floorMat.uniforms.uMouse.value.set(mouseFloor.x, mouseFloor.y, mouseGlow);
 
     // FPS readout + automatic quality drop on slow devices
     frames++; fpsTime += dt;
@@ -552,7 +667,7 @@
         if (fps < 35) slowFrames++;
         if (slowFrames >= 2) {
           perfChecked = true;
-          if (composer) { useBloom = false; composer = null; renderer.setPixelRatio(1); }
+          if (composer) { useBloom = false; composer = null; finish = null; renderer.setPixelRatio(1); }
           else if (pixelRatio > 1) { pixelRatio = 1; renderer.setPixelRatio(1); }
         }
         if (floorMat.uniforms.uTime.value > 8) perfChecked = true;
@@ -568,9 +683,27 @@
       camera.position.set(fp.x + Math.sin(t * 0.3) * 1.5 + pointerSmooth.x * 1.5, fp.y + 0.8 + pointerSmooth.y, fp.z + (focus === "core" ? 9 : 4.5));
       camera.lookAt(fp.x, fp.y, fp.z);
     } else {
-    const camTarget = new T.Vector3(pointerSmooth.x * 2.2, 3.2 + pointerSmooth.y * 1.2 - scrollP * 4.5, 14 - scrollP * 4);
-    camera.position.lerp(camTarget, 1 - Math.pow(0.02, dt));
-    camera.lookAt(core.position.x * 0.45, 1.2 - scrollP * 3, 0);
+    // gentle cinematic drift + mouse parallax + scroll travel
+    const camTarget = new T.Vector3(
+      pointerSmooth.x * 2.2 + Math.sin(t * 0.07) * 1.4,
+      3.2 + pointerSmooth.y * 1.2 - scrollP * 4.5 + Math.sin(t * 0.11) * 0.35,
+      14 - scrollP * 4 + Math.sin(t * 0.05) * 0.8);
+    lookBase.set(core.position.x * 0.45, 1.2 - scrollP * 3, 0);
+    if (ip < 1) camBase.copy(camStart).lerp(camTarget, easeInOut(ip));
+    else camBase.lerp(camTarget, 1 - Math.pow(0.02, dt));
+    camera.position.copy(camBase);
+    const look = lookBase.clone();
+    // click a model: fly to it, hold, come back
+    if (fly) {
+      fly.t += dt;
+      const k = fly.t < 1.1 ? easeInOut(fly.t / 1.1) : fly.t < 3.6 ? 1 : 1 - easeInOut(clamp01((fly.t - 3.6) / 1.3));
+      const fp = fly.s.g.position;
+      const toward = new T.Vector3(fp.x * 0.75, fp.y + 0.9, fp.z + 5.2 * fly.s.scale / 1.35);
+      camera.position.lerp(toward, k);
+      look.lerp(fp, k);
+      if (fly.t > 4.9) fly = null;
+    }
+    camera.lookAt(look);
     }
 
     // core assembly
@@ -585,6 +718,7 @@
     rings.forEach((r, i) => { r.rotation.y += dt * speed * (0.05 + i * 0.03) * (1 + h * 3); });
     parts.forEach(p => p.obj.position.copy(p.dir).multiplyScalar(explode * 1.2));
     cube.scale.setScalar(1 + explode * 0.5 + h * 0.08);
+    core.scale.setScalar((core.userData.base || 1) * Math.max(0.001, easeBack(clamp01((introT - 0.5) / 1.1))));
     ico.scale.setScalar(1 + explode * 0.25);
     scan.position.y = Math.sin(t * 1.2) * 2.0;
     scan.scale.setScalar(Math.sqrt(Math.max(0.05, 1 - Math.pow(scan.position.y / 2.25, 2))) * 0.95);
@@ -599,11 +733,28 @@
       s.g.position.y = s.base.y + Math.sin(t * 0.8 + s.phase) * 0.35;
       s.spin.rotation.y += dt * speed * (s.rs + s.boost * 9 + s.hover * 0.6);
       s.spin.rotation.x = Math.sin(t * 0.5 + s.phase) * 0.25;
-      s.spin.scale.setScalar(s.scale * (1 + s.hover * 0.15 + s.boost * 0.1));
+      const k = Math.max(0.001, easeBack(clamp01((introT - 1.1 - sats.indexOf(s) * 0.16) / 0.9)));
+      s.spin.scale.setScalar(s.scale * (1 + s.hover * 0.15 + s.boost * 0.1) * k);
+      s.ped.scale.setScalar(Math.max(0.001, easeOut(clamp01((introT - 0.9 - sats.indexOf(s) * 0.16) / 0.7))));
+      s.bm.uniforms.uStr.value = 0.18 + s.hover * 0.6 + s.boost * 0.4;
+      s.holos.forEach(m => { m.material.uniforms.uStr.value = 0.3 + s.hover * 0.6; m.material.uniforms.uColor.value.copy(BLUE).lerp(ORANGE, s.hover * 0.8); });
       s.mats.forEach(({ m, base }) => m.color.copy(base).lerp(ORANGE, s.hover * 0.85));
     });
 
     ticks.forEach(fn => fn(dt * speed, t));
+    const lk = clamp01((introT - 2.2) / 1.0);
+    links.material.opacity = 0.22 * lk; pulsePts.material.opacity = lk;
+    sats.forEach((s, i) => {
+      const a = core.position, b = s.g.position;
+      linkPos.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6);
+      for (let k = 0; k < PPL; k++) {
+        const f = (t * 0.22 + i * 0.37 + k / PPL) % 1;
+        pulsePos[(i * PPL + k) * 3] = a.x + (b.x - a.x) * f;
+        pulsePos[(i * PPL + k) * 3 + 1] = a.y + (b.y - a.y) * f;
+        pulsePos[(i * PPL + k) * 3 + 2] = a.z + (b.z - a.z) * f;
+      }
+    });
+    linkGeo.attributes.position.needsUpdate = true; pulseGeo.attributes.position.needsUpdate = true;
     // dust drifts upward and wraps around
     const pa = pGeo.attributes.position.array;
     for (let i = 0; i < COUNT; i++) {
