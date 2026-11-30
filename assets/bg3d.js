@@ -136,6 +136,37 @@
   floor.position.y = -3;
   scene.add(floor);
 
+  // ---------- line builder: many small details in ONE draw call ----------
+  const ticks = []; // per-frame animation hooks: fn(dt, t)
+  class LB {
+    constructor(map) { this.p = []; this.m = map || ((x, y, z) => [x, y, z]); }
+    seg(a, b) { const A = this.m(...a), B = this.m(...b); this.p.push(...A, ...B); return this; }
+    poly(pts, closed = true) { for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) this.seg(pts[i], pts[(i + 1) % pts.length]); return this; }
+    rect(x, y, w, h, z = 0) { return this.poly([[x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]]); }
+    rrect(x, y, w, h, r, z = 0, seg = 5) {
+      const pts = [], cs = [[w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 1], [-w / 2 + r, -h / 2 + r, 2], [w / 2 - r, -h / 2 + r, 3]];
+      cs.forEach(([cx, cy, q]) => { for (let i = 0; i <= seg; i++) { const a = (q + i / seg) * Math.PI / 2; pts.push([x + cx + Math.cos(a) * r, y + cy + Math.sin(a) * r, z]); } });
+      return this.poly(pts);
+    }
+    circ(x, y, r, z = 0, seg = 24, a0 = 0, a1 = Math.PI * 2) {
+      const pts = []; const full = Math.abs(a1 - a0 - Math.PI * 2) < 1e-6;
+      for (let i = 0; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r, z]); }
+      return this.poly(full ? pts.slice(0, -1) : pts, full);
+    }
+    lines(x, y, z, widths, gap) { widths.forEach((w, i) => this.seg([x, y - i * gap, z], [x + w, y - i * gap, z])); return this; }
+    build(color = BLUE, opacity = 0.9) {
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3));
+      return new T.LineSegments(g, lineMat(color, opacity));
+    }
+  }
+  function roundedSlab(w, h, r, d) {
+    const s = new T.Shape(); const x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 6 }); g.center(); return g;
+  }
+
   // ---------- central gyroscope assembly ----------
   const core = new T.Group();
   scene.add(core);
@@ -143,17 +174,68 @@
   function part(obj, dir) { core.add(obj); parts.push({ obj, dir: new T.Vector3(...dir) }); return obj; }
 
   const ico = part(edges(new T.IcosahedronGeometry(2.1, 1), BLUE, 0.85, 1), [0, 0, 0]);
-  const cube = part(edges(new T.BoxGeometry(1.7, 1.7, 1.7), ORANGE, 0.95), [0, 0, 0]);
-  const innerOct = part(edges(new T.OctahedronGeometry(0.75), BLUE, 1), [0, 0, 0]);
+  const cube = part(new T.Group(), [0, 0, 0]);
+  cube.add(edges(new T.BoxGeometry(1.7, 1.7, 1.7), ORANGE, 0.95));
+  { // cube details: corner brackets + inner dashed cube + face crosses
+    const lb = new LB(), s = 0.85, k = 0.22;
+    [-1, 1].forEach(sx => [-1, 1].forEach(sy => [-1, 1].forEach(sz => {
+      const c = [sx * s * 1.12, sy * s * 1.12, sz * s * 1.12];
+      lb.seg(c, [c[0] - sx * k, c[1], c[2]]).seg(c, [c[0], c[1] - sy * k, c[2]]).seg(c, [c[0], c[1], c[2] - sz * k]);
+    })));
+    [[0, 0, s], [0, 0, -s]].forEach(([x, y, z]) => { lb.seg([-0.25, 0, z], [0.25, 0, z]).seg([0, -0.25, z], [0, 0.25, z]); lb.circ(0, 0, 0.18, z, 20); });
+    cube.add(lb.build(ORANGE, 0.75));
+    const inner = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.25, 1.25, 1.25)), new T.LineDashedMaterial({ color: BLUE, dashSize: 0.08, gapSize: 0.06, transparent: true, opacity: 0.7 }));
+    inner.computeLineDistances(); cube.add(inner);
+  }
+  // CPU chip at the heart (spins inside the cube)
+  const innerOct = part(new T.Group(), [0, 0, 0]);
+  {
+    const lb = new LB();
+    [0.06, -0.06].forEach(z => { lb.rect(0, 0, 0.8, 0.8, z); });
+    [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]].forEach(([x, y]) => lb.seg([x, y, 0.06], [x, y, -0.06]));
+    lb.rect(0, 0, 0.46, 0.46, 0.07).rect(0, 0, 0.3, 0.3, 0.075);
+    for (let i = 0; i < 7; i++) {
+      const o = -0.3 + i * 0.1;
+      lb.seg([o, 0.4, 0], [o, 0.56, 0]).seg([o, -0.4, 0], [o, -0.56, 0]).seg([0.4, o, 0], [0.56, o, 0]).seg([-0.4, o, 0], [-0.56, o, 0]);
+    }
+    for (let i = 0; i < 4; i++) lb.seg([-0.12 + i * 0.08, -0.12, 0.08], [-0.12 + i * 0.08, 0.12, 0.08]);
+    innerOct.add(lb.build(BLUE, 1));
+    innerOct.add(edges(new T.OctahedronGeometry(0.22), ORANGE, 1));
+  }
+  // Coordinate axes with arrowheads and X / Y / Z tags
+  {
+    const lb = new LB(), L = 2.9, a = 0.12;
+    lb.seg([-L, 0, 0], [L, 0, 0]).seg([L, 0, 0], [L - a, a * 0.6, 0]).seg([L, 0, 0], [L - a, -a * 0.6, 0]);
+    lb.seg([0, -L, 0], [0, L, 0]).seg([0, L, 0], [a * 0.6, L - a, 0]).seg([0, L, 0], [-a * 0.6, L - a, 0]);
+    lb.seg([0, 0, -L], [0, 0, L]).seg([0, 0, L], [a * 0.6, 0, L - a]).seg([0, 0, L], [-a * 0.6, 0, L - a]);
+    for (let i = -5; i <= 5; i++) if (i) { const v = i * 0.5; lb.seg([v, -0.05, 0], [v, 0.05, 0]).seg([-0.05, v, 0], [0.05, v, 0]); }
+    const axes = lb.build(BLUE_DIM, 0.55); part(axes, [0, 0, 0]);
+    [["X", [L + 0.25, 0, 0]], ["Y", [0, L + 0.25, 0]], ["Z", [0, 0, L + 0.25]]].forEach(([t, p]) => { const s = label(t, "#9cc8ff", 0.3); s.position.set(...p); axes.add(s); });
+  }
   const rings = [];
   [[3.0, [0, 1.6, 0]], [3.4, [1.6, 0, 0]], [3.8, [0, 0, 1.6]]].forEach(([r, dir], i) => {
     const g = new T.Group();
     g.add(circle(r, BLUE, 0.75));
     g.add(dashedCircle(r + 0.18, BLUE_DIM, 0.6));
-    // small "node" riding each ring
-    const node = edges(new T.OctahedronGeometry(0.14), ORANGE, 1);
-    node.position.x = r;
-    g.add(node);
+    // degree ticks around the ring (long tick every 30°)
+    const lb = new LB();
+    for (let d = 0; d < 360; d += 5) {
+      const a = d * Math.PI / 180, len = d % 30 === 0 ? 0.22 : 0.09;
+      lb.seg([Math.cos(a) * (r - 0.04), Math.sin(a) * (r - 0.04), 0], [Math.cos(a) * (r - 0.04 - len), Math.sin(a) * (r - 0.04 - len), 0]);
+    }
+    g.add(lb.build(BLUE, 0.6));
+    // node riding the ring, with a little bracket
+    const node = new T.Group();
+    node.add(edges(new T.OctahedronGeometry(0.14), ORANGE, 1));
+    node.add(new LB().rect(0, 0, 0.42, 0.42, 0).build(ORANGE, 0.6));
+    node.position.x = r; g.add(node);
+    // data stream: bright packets racing around the ring
+    const n = 18, pts = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) { const a = (k < 9 ? k * 0.06 : Math.PI + (k - 9) * 0.06); pts[k * 3] = Math.cos(a) * (r + 0.09); pts[k * 3 + 1] = Math.sin(a) * (r + 0.09); }
+    const pg = new T.BufferGeometry(); pg.setAttribute("position", new T.BufferAttribute(pts, 3));
+    const stream = new T.Points(pg, new T.PointsMaterial({ color: i === 1 ? ORANGE : BLUE, size: 0.09, transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending }));
+    g.add(stream);
+    ticks.push((dt) => { stream.rotation.z += dt * (1.2 + i * 0.4) * (i % 2 ? -1 : 1); });
     g.rotation.set(i === 0 ? Math.PI / 2 : 0.4 * i, i === 1 ? Math.PI / 2 : 0.3, 0);
     part(g, dir);
     rings.push(g);
@@ -178,71 +260,153 @@
 
   // ---------- platform models floating around ----------
   function phone() {
-    const g = new T.Group();
-    g.add(edges(new T.BoxGeometry(1.0, 2.0, 0.14)));
-    const scr = edges(new T.PlaneGeometry(0.84, 1.66), BLUE, 0.6); scr.position.z = 0.08; g.add(scr);
-    const cam = circle(0.05, ORANGE, 1, 24); cam.position.set(0, 0.9, 0.08); g.add(cam);
+    const g = new T.Group(), zf = 0.066, zb = -0.066;
+    g.add(edges(roundedSlab(1.0, 2.0, 0.16, 0.12), BLUE, 0.9, 30));
+    const b = new LB(), o = new LB();
+    b.rrect(0, 0, 0.88, 1.86, 0.11, zf);                        // screen
+    o.rrect(0, 0.84, 0.26, 0.07, 0.035, zf, 3);                 // dynamic island
+    b.lines(-0.36, 0.72, zf, [0.18], 0); b.rect(0.3, 0.72, 0.1, 0.04, zf); // status bar
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) b.rrect(-0.3 + c * 0.2, 0.5 - r * 0.24, 0.13, 0.13, 0.035, zf, 2); // app icons
+    o.rrect(-0.3, 0.5, 0.13, 0.13, 0.035, zf, 2);                // one highlighted app
+    b.rrect(0, -0.7, 0.8, 0.2, 0.06, zf, 3);                     // dock
+    for (let c = 0; c < 4; c++) b.rrect(-0.27 + c * 0.18, -0.7, 0.11, 0.11, 0.03, zf, 2);
+    b.seg([-0.15, -0.88, zf], [0.15, -0.88, zf]);               // home bar
+    b.seg([0.5, 0.55, 0.03], [0.5, 0.35, 0.03]).seg([-0.5, 0.6, 0.03], [-0.5, 0.48, 0.03]).seg([-0.5, 0.4, 0.03], [-0.5, 0.25, 0.03]); // buttons
+    b.rrect(-0.2, 0.7, 0.46, 0.46, 0.1, zb, 3);                  // camera bump (back)
+    [[-0.3, 0.8], [-0.1, 0.8], [-0.3, 0.6]].forEach(([x, y]) => { o.circ(x, y, 0.075, zb - 0.01, 18); b.circ(x, y, 0.04, zb - 0.02, 12); });
+    b.circ(-0.1, 0.6, 0.025, zb, 8);
+    g.add(b.build(BLUE, 0.7)); g.add(o.build(ORANGE, 0.9));
     return g;
   }
   function laptop() {
     const g = new T.Group();
-    const base = edges(new T.BoxGeometry(2.4, 0.1, 1.6)); g.add(base);
-    const kb = edges(new T.PlaneGeometry(2.0, 0.8), BLUE, 0.45); kb.rotation.x = -Math.PI / 2; kb.position.set(0, 0.06, 0.15); g.add(kb);
+    g.add(edges(roundedSlab(2.4, 1.6, 0.08, 0.1), BLUE, 0.9, 30).rotateX(-Math.PI / 2));
+    const kb = new LB((x, y, z) => [x, 0.055 + z, -y]), o = new LB((x, y, z) => [x, 0.055 + z, -y]);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 13; c++) kb.rect(-0.9 + c * 0.15, 0.55 - r * 0.15, 0.12, 0.12);
+    kb.rect(0, -0.2, 0.84, 0.12);                                // spacebar
+    kb.rrect(0, -0.5, 0.7, 0.36, 0.04);                          // trackpad
+    o.rect(0.84, -0.2, 0.12, 0.12).rect(-0.84, 0.55, 0.12, 0.12); // accent keys
+    g.add(kb.build(BLUE, 0.45)); g.add(o.build(ORANGE, 0.8));
+    const side = new LB();
+    [-0.3, -0.1, 0.15].forEach(z => side.poly([[1.2, -0.02, z], [1.2, -0.02, z + 0.12], [1.2, 0.03, z + 0.12], [1.2, 0.03, z]]));
+    g.add(side.build(BLUE, 0.6));
     const lid = new T.Group();
-    lid.add(edges(new T.BoxGeometry(2.4, 1.55, 0.07)));
-    const scr = edges(new T.PlaneGeometry(2.15, 1.3), ORANGE, 0.55); scr.position.z = 0.04; lid.add(scr);
+    lid.add(edges(roundedSlab(2.4, 1.55, 0.06, 0.06), BLUE, 0.9, 30));
+    const s = new LB(), so = new LB(), z = 0.035;
+    s.rect(0, 0, 2.2, 1.35, z);                                  // bezel
+    so.circ(0, 0.72, 0.02, z, 8);                               // webcam
+    s.rect(0, 0.04, 1.9, 1.08, z);                               // window
+    s.seg([-0.95, 0.5, z], [0.95, 0.5, z]);                      // title bar
+    [-0.88, -0.82, -0.76].forEach(x => so.circ(x, 0.54, 0.018, z, 8));
+    s.seg([-0.5, 0.5, z], [-0.5, -0.5, z]);                      // sidebar
+    for (let i = 0; i < 6; i++) s.seg([-0.88, 0.38 - i * 0.13, z], [-0.62, 0.38 - i * 0.13, z]);
+    const code = [0.6, 0.9, 0.5, 1.1, 0.7, 0.35, 0.95, 0.6, 0.8, 0.4];
+    code.forEach((w, i) => (i % 3 === 1 ? so : s).seg([-0.4 + (i % 4 === 2 ? 0.12 : 0), 0.4 - i * 0.09, z], [-0.4 + w, 0.4 - i * 0.09, z]));
+    lid.add(s.build(BLUE, 0.6)); lid.add(so.build(ORANGE, 0.85));
     lid.position.set(0, 0.75, -0.8); lid.rotation.x = -0.25; g.add(lid);
     return g;
   }
   function browser() {
-    const g = new T.Group();
-    g.add(edges(new T.BoxGeometry(2.6, 1.7, 0.06)));
-    g.add(segs([[-1.3, 0.55, 0.04], [1.3, 0.55, 0.04]], BLUE, 0.8));
-    [-1.1, -0.92, -0.74].forEach(x => { const d = circle(0.055, ORANGE, 1, 20); d.position.set(x, 0.7, 0.04); g.add(d); });
-    const bar = edges(new T.PlaneGeometry(1.3, 0.14), BLUE, 0.6); bar.position.set(0.25, 0.7, 0.04); g.add(bar);
-    [[-0.6, 0.1, 1.0, 0.5], [0.6, 0.1, 1.0, 0.5], [0, -0.45, 2.2, 0.35]].forEach(([x, y, w, h]) => {
-      const b = edges(new T.PlaneGeometry(w, h), BLUE, 0.45); b.position.set(x, y, 0.04); g.add(b);
-    });
+    const g = new T.Group(), z = 0.04;
+    g.add(edges(roundedSlab(2.6, 1.7, 0.08, 0.06), BLUE, 0.9, 30));
+    const b = new LB(), o = new LB();
+    // tabs
+    [[-0.9, true], [-0.35, false], [0.2, false]].forEach(([x, active]) => (active ? o : b).poly([[x - 0.28, 0.66, z], [x - 0.22, 0.8, z], [x + 0.22, 0.8, z], [x + 0.28, 0.66, z]], false));
+    b.seg([-1.3, 0.66, z], [1.3, 0.66, z]);
+    // nav buttons + address bar with padlock
+    b.poly([[-1.12, 0.55, z], [-1.18, 0.5, z], [-1.12, 0.45, z]], false).poly([[-1.0, 0.55, z], [-0.94, 0.5, z], [-1.0, 0.45, z]], false);
+    b.circ(-0.8, 0.5, 0.045, z, 14, 0.5, Math.PI * 2);
+    b.rrect(0.15, 0.5, 1.7, 0.13, 0.06, z, 3);
+    o.rect(-0.62, 0.48, 0.06, 0.05, z).circ(-0.62, 0.51, 0.025, z, 8, 0, Math.PI);
+    b.lines(-0.52, 0.5, z, [0.7], 0);
+    b.seg([-1.3, 0.4, z], [1.3, 0.4, z]);
+    // page: nav, hero text, CTA, cards
+    b.lines(-1.15, 0.3, z, [0.25], 0); [0.4, 0.6, 0.8, 1.0].forEach(x => b.seg([x, 0.3, z], [x + 0.12, 0.3, z]));
+    b.lines(-1.15, 0.14, z, [0.95, 0.75], 0.08);
+    b.lines(-1.15, -0.04, z, [0.9, 0.85, 0.6], 0.045);
+    o.rrect(-0.95, -0.24, 0.4, 0.1, 0.05, z, 3);
+    [-0.85, -0.05, 0.75].forEach(x => { b.rect(x, -0.55, 0.62, 0.3, z); b.lines(x - 0.27, -0.45, z, [0.4, 0.3], 0.07); });
+    // image slot + the same image floating out of the page (3D pop-out)
+    b.rect(0.65, 0.05, 0.9, 0.5, z);
+    const pop = new LB();
+    pop.rect(0.65, 0.05, 0.9, 0.5, 0.35);
+    pop.circ(0.9, 0.19, 0.06, 0.35, 14);
+    pop.poly([[0.22, -0.18, 0.35], [0.45, 0.05, 0.35], [0.6, -0.08, 0.35], [0.82, 0.12, 0.35], [1.08, -0.18, 0.35]], false);
+    const dash = new LB();
+    [[0.2, -0.2], [1.1, -0.2], [1.1, 0.3], [0.2, 0.3]].forEach(([x, y]) => dash.seg([x, y, z], [x, y, 0.35]));
+    g.add(b.build(BLUE, 0.6)); g.add(o.build(ORANGE, 0.9)); g.add(pop.build(ORANGE, 0.8));
+    const d = dash.build(ORANGE, 0.5); d.material = new T.LineDashedMaterial({ color: ORANGE, dashSize: 0.04, gapSize: 0.04, transparent: true, opacity: 0.6 }); d.computeLineDistances(); g.add(d);
+    return g;
+  }
+  function gearShape(teeth, rO, rR) {
+    const s = new T.Shape(), n = teeth * 4;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, r = (i % 4 === 1 || i % 4 === 2) ? rO : rR;
+      const p = [Math.cos(a) * r, Math.sin(a) * r];
+      i ? s.lineTo(...p) : s.moveTo(...p);
+    }
+    return s;
+  }
+  function gearMesh(teeth, rO, rR, depth, spokes) {
+    const s = gearShape(teeth, rO, rR);
+    const hub = new T.Path(); hub.absarc(0, 0, rR * 0.28, 0, Math.PI * 2, true); s.holes.push(hub);
+    // spoke windows
+    for (let k = 0; k < spokes; k++) {
+      const a0 = (k / spokes) * Math.PI * 2 + 0.22, a1 = ((k + 1) / spokes) * Math.PI * 2 - 0.22;
+      const w = new T.Path(); w.absarc(0, 0, rR * 0.78, a0, a1, false); w.absarc(0, 0, rR * 0.42, a1, a0, true); s.holes.push(w);
+    }
+    const geo = new T.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 10 }); geo.center();
+    const g = new T.Group(); g.add(edges(geo, BLUE, 0.9, 20));
+    const d = new LB(); d.circ(0, 0, rR * 0.9, depth / 2 + 0.005, 40);
+    const hex = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; hex.push([Math.cos(a) * rR * 0.2, Math.sin(a) * rR * 0.2, depth / 2 + 0.01]); }
+    d.poly(hex);
+    g.add(d.build(ORANGE, 0.8));
     return g;
   }
   function gear() {
-    const s = new T.Shape();
-    const teeth = 12, rO = 1.0, rI = 0.82;
-    for (let i = 0; i < teeth * 2; i++) {
-      const r = i % 2 ? rI : rO;
-      const a0 = (i / (teeth * 2)) * Math.PI * 2, a1 = ((i + 1) / (teeth * 2)) * Math.PI * 2;
-      const p0 = [Math.cos(a0) * r, Math.sin(a0) * r], p1 = [Math.cos(a1) * r, Math.sin(a1) * r];
-      if (i === 0) s.moveTo(...p0); else s.lineTo(...p0);
-      s.lineTo(...p1);
-    }
-    const hole = new T.Path(); hole.absarc(0, 0, 0.32, 0, Math.PI * 2, true); s.holes.push(hole);
-    const geo = new T.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false, curveSegments: 24 });
-    geo.center();
     const g = new T.Group();
-    g.add(edges(geo, BLUE, 0.9, 20));
-    const ring = dashedCircle(0.6, ORANGE, 0.8); g.add(ring);
+    const big = gearMesh(16, 1.0, 0.88, 0.3, 5); g.add(big);
+    const small = gearMesh(10, 0.64, 0.52, 0.3, 4); small.position.set(1.5, 0.05, 0); g.add(small);
+    const axle = new LB(); axle.seg([0, 0, -0.4], [0, 0, 0.4]).seg([1.5, 0.05, -0.4], [1.5, 0.05, 0.4]);
+    axle.circ(0, 0, 1.25, 0, 64, 0.2, 1.4); // motion arc
+    g.add(axle.build(ORANGE, 0.6));
+    ticks.push((dt) => { big.rotation.z += dt * 0.5; small.rotation.z -= dt * 0.5 * 16 / 10; });
     return g;
   }
   function gamepad() {
     const s = new T.Shape();
-    s.moveTo(-0.7, 0.45);
-    s.lineTo(0.7, 0.45);
-    s.absarc(0.8, -0.05, 0.5, Math.PI / 2, -Math.PI / 2.2, true);
-    s.lineTo(0.35, -0.35);
-    s.lineTo(-0.35, -0.35);
-    s.absarc(-0.8, -0.05, 0.5, -Math.PI + Math.PI / 2.2 - Math.PI, -Math.PI * 1.5, true);
-    s.lineTo(-0.7, 0.45);
-    const geo = new T.ExtrudeGeometry(s, { depth: 0.28, bevelEnabled: false, curveSegments: 20 });
-    geo.center();
-    const g = new T.Group();
-    g.add(edges(geo, BLUE, 0.9, 25));
-    g.add(segs([[-0.95, 0, 0.16], [-0.6, 0, 0.16], [-0.775, -0.175, 0.16], [-0.775, 0.175, 0.16]], ORANGE, 1));
-    [[0.7, 0.13], [0.9, -0.03], [0.5, -0.03], [0.7, -0.19]].forEach(([x, y]) => { const b = circle(0.075, ORANGE, 1, 20); b.position.set(x, y, 0.16); g.add(b); });
+    s.moveTo(-0.55, 0.45); s.lineTo(0.55, 0.45);
+    s.bezierCurveTo(1.05, 0.5, 1.35, 0.1, 1.3, -0.45);
+    s.bezierCurveTo(1.25, -0.8, 0.95, -0.85, 0.8, -0.6);
+    s.bezierCurveTo(0.6, -0.3, 0.35, -0.25, 0, -0.25);
+    s.bezierCurveTo(-0.35, -0.25, -0.6, -0.3, -0.8, -0.6);
+    s.bezierCurveTo(-0.95, -0.85, -1.25, -0.8, -1.3, -0.45);
+    s.bezierCurveTo(-1.35, 0.1, -1.05, 0.5, -0.55, 0.45);
+    const geo = new T.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false, curveSegments: 18 }); geo.center();
+    const g = new T.Group(); g.add(edges(geo, BLUE, 0.9, 30));
+    const z = 0.16, b = new LB(), o = new LB();
+    // d-pad (raised cross)
+    const cross = (zz) => [[-0.86, 0.12], [-0.78, 0.12], [-0.78, 0.2], [-0.7, 0.2], [-0.7, 0.12], [-0.62, 0.12], [-0.62, 0.04], [-0.7, 0.04], [-0.7, -0.04], [-0.78, -0.04], [-0.78, 0.04], [-0.86, 0.04]].map(([x, y]) => [x, y, zz]);
+    b.poly(cross(z)); o.poly(cross(z + 0.06));
+    // face buttons (raised)
+    [[0.74, 0.2], [0.86, 0.08], [0.62, 0.08], [0.74, -0.04]].forEach(([x, y]) => { b.circ(x, y, 0.055, z, 16); o.circ(x, y, 0.05, z + 0.05, 16); });
+    // thumbsticks: base ring, raised cap and posts
+    [[-0.35, -0.08], [0.35, -0.08]].forEach(([x, y]) => {
+      b.circ(x, y, 0.17, z, 24); b.circ(x, y, 0.12, z + 0.14, 24); o.circ(x, y, 0.07, z + 0.14, 16);
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; b.seg([x + Math.cos(a) * 0.17, y + Math.sin(a) * 0.17, z], [x + Math.cos(a) * 0.12, y + Math.sin(a) * 0.12, z + 0.14]); }
+    });
+    // start / select / home
+    b.rrect(-0.15, 0.22, 0.12, 0.05, 0.025, z, 2).rrect(0.15, 0.22, 0.12, 0.05, 0.025, z, 2);
+    o.circ(0, 0.12, 0.06, z, 16);
+    // shoulder bumpers on the top edge
+    [-0.75, 0.75].forEach(x => { b.poly([[x - 0.3, 0.47, -0.12], [x + 0.3, 0.47, -0.12], [x + 0.3, 0.47, 0.1], [x - 0.3, 0.47, 0.1]]); b.poly([[x - 0.28, 0.55, -0.08], [x + 0.28, 0.55, -0.08], [x + 0.28, 0.55, 0.06], [x - 0.28, 0.55, 0.06]]); });
+    g.add(b.build(BLUE, 0.75)); g.add(o.build(ORANGE, 0.95));
     return g;
   }
 
   const sats = [];
   function addSat(model, pos, text, scale = 1, side = 1) {
+    scale *= 1.35;
     const g = new T.Group();
     g.position.set(...pos);
     const spin = new T.Group();
@@ -274,6 +438,10 @@
     addSat(edges(new T.DodecahedronGeometry(1), BLUE, 0.7), [-21, 9, -26], "FIG.7  OTHER", 1.6, -1);
     addSat(edges(new T.TorusKnotGeometry(0.8, 0.22, 64, 8, 2, 3), BLUE_DIM, 0.5, 30), [22, 9, -30], "FIG.8  R&D", 1.6, 1);
   }
+
+  // Close-up viewer: add ?focus=core or ?focus=1..7 to the page address
+  let focus = null;
+  { const f = new URLSearchParams(location.search).get("focus"); if (f === "core") focus = "core"; else if (f && sats[+f - 1]) focus = sats[+f - 1]; }
 
   // ---------- dust particles ----------
   const COUNT = small ? 450 : 1400;
@@ -394,9 +562,16 @@
 
     // camera: pointer parallax + scroll travel
     pointerSmooth.lerp(pointer, 1 - Math.pow(0.001, dt));
+    if (focus) {
+      // close-up mode (?focus=1..6): orbit one model
+      const fp = focus === "core" ? core.position : focus.g.position;
+      camera.position.set(fp.x + Math.sin(t * 0.3) * 1.5 + pointerSmooth.x * 1.5, fp.y + 0.8 + pointerSmooth.y, fp.z + (focus === "core" ? 9 : 4.5));
+      camera.lookAt(fp.x, fp.y, fp.z);
+    } else {
     const camTarget = new T.Vector3(pointerSmooth.x * 2.2, 3.2 + pointerSmooth.y * 1.2 - scrollP * 4.5, 14 - scrollP * 4);
     camera.position.lerp(camTarget, 1 - Math.pow(0.02, dt));
     camera.lookAt(core.position.x * 0.45, 1.2 - scrollP * 3, 0);
+    }
 
     // core assembly
     if (explodeT >= 0) { explodeT += dt; explode = Math.sin(Math.min(explodeT / 1.6, 1) * Math.PI); if (explodeT > 1.6) { explodeT = -1; explode = 0; } }
@@ -428,6 +603,7 @@
       s.mats.forEach(({ m, base }) => m.color.copy(base).lerp(ORANGE, s.hover * 0.85));
     });
 
+    ticks.forEach(fn => fn(dt * speed, t));
     // dust drifts upward and wraps around
     const pa = pGeo.attributes.position.array;
     for (let i = 0; i < COUNT; i++) {
