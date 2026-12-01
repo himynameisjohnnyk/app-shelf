@@ -29,7 +29,12 @@ Deno.serve(async (req) => {
   const vtKey = Deno.env.get("VT_API_KEY");
   if (!vtKey) return json({ error: "VT_API_KEY secret is not set" }, 500);
   const url = Deno.env.get("SUPABASE_URL")!;
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // Newer Supabase projects give the function a "secret" key; older ones a service_role key.
+  let serverKey = "";
+  try { serverKey = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default || ""; } catch { /* not set */ }
+  serverKey = serverKey || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!serverKey) return json({ error: "The function has no server key" }, 500);
+  const admin = createClient(url, serverKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   // Who is asking? Must be signed in, and be the submitter or an admin.
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -40,7 +45,8 @@ Deno.serve(async (req) => {
   try { id = String((await req.json()).id || ""); } catch { /* bad body */ }
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "Missing submission id" }, 400);
 
-  const { data: sub } = await admin.from("submissions").select("*").eq("id", id).single();
+  const { data: sub, error: readErr } = await admin.from("submissions").select("*").eq("id", id).maybeSingle();
+  if (readErr) return json({ error: "Database read failed: " + readErr.message }, 500);
   if (!sub) return json({ error: "Not found" }, 404);
   const { data: isAdmin } = await admin.from("site_admins").select("user_id").eq("user_id", who.user.id).maybeSingle();
   if (sub.user_id !== who.user.id && !isAdmin) return json({ error: "Not allowed" }, 403);
