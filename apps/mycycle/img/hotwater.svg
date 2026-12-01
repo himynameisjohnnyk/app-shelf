@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <clipPath id="body"><rect x="26" y="36" width="68" height="72" rx="22"/></clipPath>
+  </defs>
+  <ellipse cx="60" cy="111" rx="34" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- warmth -->
+  <g stroke="#F9C9D7" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M14 58c4 4-4 8 0 12s-4 8 0 12"/>
+    <path d="M106 58c4 4-4 8 0 12s-4 8 0 12"/>
+  </g>
+  <!-- stopper and neck -->
+  <rect x="48" y="10" width="24" height="12" rx="4" fill="#9672CC"/>
+  <path d="M53 12v8M58 12v8M63 12v8M68 12v8" stroke="#B394DE" stroke-width="1.6"/>
+  <rect x="51" y="21" width="18" height="18" rx="3" fill="#C9B2EA"/>
+  <!-- knit cover -->
+  <rect x="26" y="36" width="68" height="72" rx="22" fill="#F4A7BC"/>
+  <g clip-path="url(#body)" stroke="#EC86A1" stroke-width="2" opacity=".55">
+    <path d="M34 36v72M42 36v72M50 36v72M58 36v72M66 36v72M74 36v72M82 36v72M90 36v72"/>
+  </g>
+  <rect x="26" y="36" width="68" height="13" rx="6.5" fill="#EC86A1"/>
+  <path d="M30 42.5h60" stroke="#F9C9D7" stroke-width="2" stroke-dasharray="2.5 3.5" stroke-linecap="round"/>
+  <!-- heart -->
+  <path d="M60 92c-10-6.4-15.6-11.6-15.6-17.2a6.8 6.8 0 0 1 15.6-3.2 6.8 6.8 0 0 1 15.6 3.2c0 5.6-5.6 10.8-15.6 17.2z" fill="#FFF8F1"/>
+  <path d="M60 86c-5.4-3.4-8.4-6.2-8.4-9.2a3.6 3.6 0 0 1 8.4-1.7 3.6 3.6 0 0 1 8.4 1.7c0 3-3 5.8-8.4 9.2z" fill="#DE6489"/>
+  <path d="M33 56v34" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+</svg>

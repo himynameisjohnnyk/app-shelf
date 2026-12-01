@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="62" cy="111" rx="40" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- lipstick bullet -->
+  <path d="M39 52V31c0-5 2-7.5 5-9l15-8v38z" fill="#C64873"/>
+  <path d="M43.5 49V32c0-3 1.2-4.5 3-5.5" stroke="#EC86A1" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <!-- inner sleeve -->
+  <rect x="36" y="49" width="26" height="20" rx="2" fill="#EFC877"/>
+  <rect x="36" y="49" width="6" height="20" rx="2" fill="#F8DE9F"/>
+  <!-- case -->
+  <rect x="33" y="66" width="32" height="44" rx="4" fill="#E5B04B"/>
+  <rect x="33" y="80" width="32" height="5" fill="#C99536"/>
+  <rect x="36" y="69" width="6" height="38" rx="3" fill="#F5D38A"/>
+  <!-- cap, standing open end up -->
+  <rect x="71" y="62" width="28" height="48" rx="5" fill="#EC86A1"/>
+  <ellipse cx="85" cy="63" rx="14" ry="3.6" fill="#A2335C"/>
+  <rect x="71" y="96" width="28" height="5" fill="#E5B04B"/>
+  <rect x="75" y="70" width="5" height="22" rx="2.5" fill="#FBD0DC" opacity=".9"/>
+  <!-- sparkles -->
+  <path d="M96 22l2.6 6.4L105 31l-6.4 2.6L96 40l-2.6-6.4L87 31l6.4-2.6z" fill="#E5B04B"/>
+  <path d="M22 44l1.6 3.9 3.9 1.6-3.9 1.6L22 55l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#C9B2EA"/>
+  <circle cx="78" cy="46" r="2.4" fill="#F4A7BC"/>
+</svg>

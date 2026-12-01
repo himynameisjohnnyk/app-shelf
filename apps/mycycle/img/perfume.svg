@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="60" cy="111" rx="36" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- glass bottle -->
+  <rect x="24" y="50" width="72" height="60" rx="16" fill="#FBD9E4"/>
+  <path d="M29 72h62v22a11 11 0 0 1-11 11H40a11 11 0 0 1-11-11z" fill="#C9B2EA"/>
+  <path d="M29 72h62v5H29z" fill="#E2D3F5"/>
+  <path d="M33 59v35" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <circle cx="33" cy="100" r="2.5" fill="#fff" opacity=".8"/>
+  <!-- label -->
+  <rect x="45" y="76" width="34" height="20" rx="5" fill="#FFF8F1"/>
+  <path d="M62 92c-5.5-3.6-8.5-6.4-8.5-9.4a3.6 3.6 0 0 1 8.5-1.8 3.6 3.6 0 0 1 8.5 1.8c0 3-3 5.8-8.5 9.4z" fill="#DE6489"/>
+  <!-- gold collar -->
+  <rect x="48" y="40" width="24" height="12" rx="3" fill="#E5B04B"/>
+  <rect x="48" y="40" width="7" height="12" rx="2.5" fill="#F5D38A"/>
+  <!-- gem cap -->
+  <path d="M60 9l17 13-6 18H49l-6-18z" fill="#EC86A1"/>
+  <path d="M60 9l17 13H43z" fill="#F4A7BC"/>
+  <path d="M52 22h16l-8 18z" fill="#F9C9D7"/>
+  <path d="M60 9l-8 13h16z" fill="#FDE3EB"/>
+  <!-- sparkles -->
+  <path d="M98 20l2.6 6.4L107 29l-6.4 2.6L98 38l-2.6-6.4L89 29l6.4-2.6z" fill="#E5B04B"/>
+  <path d="M18 34l1.6 3.9 3.9 1.6-3.9 1.6L18 45l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#F4A7BC"/>
+  <circle cx="104" cy="50" r="2.4" fill="#C9B2EA"/>
+</svg>

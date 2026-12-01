@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="60" cy="111" rx="40" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- handle -->
+  <path d="M42 56V42a18 18 0 0 1 36 0v14" fill="none" stroke="#A2335C" stroke-width="6" stroke-linecap="round"/>
+  <!-- heart charm -->
+  <path d="M80 46v10" stroke="#E5B04B" stroke-width="1.8"/>
+  <path d="M86 66c-5.4-3.4-8.4-6.2-8.4-9.2a3.6 3.6 0 0 1 6.9-1.4 3.6 3.6 0 0 1 6.9 1.4c0 3-3 5.8-8.4 9.2z" transform="translate(-6 -2)" fill="#C9B2EA"/>
+  <!-- body -->
+  <path d="M22 54h76l-5 45a9 9 0 0 1-9 8H36a9 9 0 0 1-9-8z" fill="#EC86A1"/>
+  <path d="M31 82l2 15" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+  <!-- flap -->
+  <path d="M22 54h76v6c0 9-17 18-38 18S22 69 22 60z" fill="#DE6489"/>
+  <path d="M28 62c8 7 20 11 32 11s24-4 32-11" stroke="#F9C9D7" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/>
+  <!-- clasp -->
+  <circle cx="60" cy="77" r="6" fill="#E5B04B"/>
+  <circle cx="60" cy="77" r="2.6" fill="#F5D38A"/>
+  <!-- sparkles -->
+  <path d="M100 22l2.6 6.4L109 31l-6.4 2.6L100 40l-2.6-6.4L91 31l6.4-2.6z" fill="#E5B04B"/>
+  <path d="M18 34l1.6 3.9 3.9 1.6-3.9 1.6L18 45l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#F4A7BC"/>
+</svg>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Cycle</title>
+<meta name="description" content="Track your period, see when the next one is likely to start, and keep a record of your cycles. Private: everything stays on your phone.">
+<meta name="theme-color" content="#FDE8EF">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Cycle">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg-blobs" aria-hidden="true"></div>
+
+<main class="app" id="app">
+
+  <!-- ============ TODAY ============ -->
+  <section class="view" id="view-today" data-view="today">
+    <header class="topbar">
+      <div class="logo"><img src="img/logo.svg" alt="" width="34" height="34"><span>My Cycle</span></div>
+      <div class="date-pill" id="today-date"></div>
+    </header>
+    <p class="greet" id="greet"></p>
+
+    <div class="shelf" aria-hidden="true">
+      <img src="img/perfume.svg" alt="" class="s1">
+      <img src="img/flowers.svg" alt="" class="s2">
+      <img src="img/lipstick.svg" alt="" class="s3">
+      <img src="img/macarons.svg" alt="" class="s4">
+      <img src="img/nailpolish.svg" alt="" class="s5">
+      <div class="shelf-board"></div>
+    </div>
+
+    <div id="today-alerts"></div>
+    <div id="today-main"></div>
+    <div id="today-facts"></div>
+    <div id="today-care"></div>
+    <div id="today-notes"></div>
+  </section>
+
+  <!-- ============ CALENDAR ============ -->
+  <section class="view" id="view-calendar" data-view="calendar" hidden>
+    <header class="page-head">
+      <div>
+        <h1>Calendar</h1>
+        <p class="sub">Tap any day to log or change it.</p>
+      </div>
+      <img src="img/flowers.svg" alt="" class="head-art">
+    </header>
+    <div class="card cal-card">
+      <div class="cal-nav">
+        <button class="icon-btn" data-action="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="cal-title"></h2>
+        <button class="icon-btn" data-action="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="cal-week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <button class="link-btn cal-today" data-action="cal-today" id="cal-today-btn">Back to today</button>
+    </div>
+    <div class="legend" id="cal-legend"></div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section class="view" id="view-history" data-view="history" hidden>
+    <header class="page-head">
+      <div>
+        <h1>History</h1>
+        <p class="sub">Your periods and the days between them.</p>
+      </div>
+      <img src="img/handbag.svg" alt="" class="head-art">
+    </header>
+    <div id="history-body"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="view-settings" data-view="settings" hidden>
+    <header class="page-head">
+      <div>
+        <h1>Settings</h1>
+        <p class="sub">Make My Cycle yours.</p>
+      </div>
+      <img src="img/candle.svg" alt="" class="head-art">
+    </header>
+
+    <div class="card">
+      <h2 class="card-title">About you</h2>
+      <div class="stepper-row">
+        <label for="set-age"><b>Your age</b><span>Counts up by itself each year</span></label>
+        <input type="number" id="set-age" class="age-input" inputmode="numeric" min="9" max="90" placeholder="Add">
+      </div>
+      <p class="hint" id="age-copy" style="margin-bottom:0"></p>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Your usual cycle</h2>
+      <p class="hint">Used for predictions until you've logged two periods. After that, My Cycle learns from your own history.</p>
+      <div class="stepper-row">
+        <div><b>Cycle length</b><span id="cycle-src">First day of one period to the first day of the next</span></div>
+        <div class="stepper">
+          <button data-action="step" data-key="cycleLen" data-d="-1" aria-label="Shorter cycle">−</button>
+          <output id="set-cycleLen"></output>
+          <button data-action="step" data-key="cycleLen" data-d="1" aria-label="Longer cycle">+</button>
+        </div>
+      </div>
+      <div class="stepper-row">
+        <div><b>Period length</b><span>How many days you usually bleed</span></div>
+        <div class="stepper">
+          <button data-action="step" data-key="periodLen" data-d="-1" aria-label="Shorter period">−</button>
+          <output id="set-periodLen"></output>
+          <button data-action="step" data-key="periodLen" data-d="1" aria-label="Longer period">+</button>
+        </div>
+      </div>
+      <button class="link-btn" data-action="cycle-age" id="cycle-age-btn" hidden></button>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Predictions</h2>
+      <label class="toggle-row">
+        <span><b>Show fertile window and ovulation</b><span>An estimate on the calendar and the Today screen. Not a birth control method.</span></span>
+        <input type="checkbox" id="set-fertile" class="switch">
+      </label>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Your data</h2>
+      <p class="hint">Everything you log stays on this device. Nothing is uploaded anywhere. Save a backup now and then, or before you switch phones.</p>
+      <div class="btn-col">
+        <button class="btn soft" data-action="export">Save a backup file</button>
+        <button class="btn soft" data-action="import">Restore from a backup file</button>
+        <button class="btn danger-ghost" data-action="wipe">Delete all my data</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="card install-card" id="install-card" hidden>
+      <h2 class="card-title">Put My Cycle on your home screen</h2>
+      <p class="hint" id="install-text"></p>
+      <button class="btn primary" id="install-btn" hidden>Install app</button>
+    </div>
+
+    <div class="card about">
+      <h2 class="card-title">How predictions work</h2>
+      <ul class="how">
+        <li><b>Cycle length</b> is counted from the first day of one period to the first day of the next.</li>
+        <li><b>Next period</b> = first day of your last period + your average cycle length. My Cycle averages your last 6 cycles and skips a cycle that's 10+ days off your usual (it's often a period that wasn't logged).</li>
+        <li><b>Likely range</b>: once you've logged 3 periods, the date comes with a range based on how much your cycles vary.</li>
+        <li><b>Period end</b> = start + your average period length.</li>
+        <li><b>Ovulation</b> is estimated 14 days before the next period. The <b>fertile window</b> is the 5 days before ovulation, ovulation day and the day after.</li>
+        <li><b>Your age</b> sets your typical cycle until you've logged two periods (from the Apple Women's Health Study), the normal range used for health notes (21–45 days for teens, 24–38 for adults), and how wide the likely range is. From 45, My Cycle averages your 3 most recent cycles, because cycles change faster in the years before menopause. After a year without a period from 45, predictions pause.</li>
+        <li><b>Spotting</b> is light bleeding outside your period. It's never counted as day 1 of a period. If you've spotted before 2 or more of your periods, My Cycle learns how many days ahead it usually comes and moves the estimate when you spot near your expected date.</li>
+        <li><b>Spotting checks</b>: My Cycle flags spotting after sex, spotting between periods that comes back in 2 or more cycles or lasts 5 or more days, and, from 45, any spotting between periods. Spotting more than a year after your last period always gets an alert.</li>
+      </ul>
+      <p class="hint">Predictions are most accurate for regular cycles. Hormonal birth control, stress, illness and life changes can shift your cycle. My Cycle is not medical advice and not a birth control method.</p>
+      <h3 class="mini-title">Sources</h3>
+      <ul class="sources">
+        <li><a href="https://www.womenshealth.gov/menstrual-cycle/your-menstrual-cycle" target="_blank" rel="noopener">Office on Women's Health: Your menstrual cycle</a></li>
+        <li><a href="https://flo.health/tools/period-calculator" target="_blank" rel="noopener">Flo: Period calculator</a></li>
+        <li><a href="https://naturalcycles.com/cyclematters/period-calculator" target="_blank" rel="noopener">Natural Cycles: Period calculator</a></li>
+        <li><a href="https://www.healthday.com/a-to-z-health/pregnancy/fertility-2662875870.html" target="_blank" rel="noopener">HealthDay: When are you most likely to conceive?</a></li>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10226714/" target="_blank" rel="noopener">Apple Women's Health Study: Cycle length by age</a></li>
+        <li><a href="https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign" target="_blank" rel="noopener">ACOG: Menstruation in girls and adolescents</a></li>
+        <li><a href="https://health.clevelandclinic.org/when-should-you-worry-about-spotting-between-periods" target="_blank" rel="noopener">Cleveland Clinic: When to worry about spotting</a></li>
+        <li><a href="https://www.healthdirect.gov.au/bleeding-after-menopause" target="_blank" rel="noopener">Healthdirect: Bleeding after menopause</a></li>
+      </ul>
+    </div>
+
+    <footer class="foot" id="version"></footer>
+  </section>
+</main>
+
+<!-- ============ TAB BAR ============ -->
+<nav class="tabs" aria-label="Main">
+  <button class="tab" data-tab="today" aria-label="Today">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>
+    <span>Today</span>
+  </button>
+  <button class="tab" data-tab="calendar" aria-label="Calendar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="9" cy="14.5" r="1.2" class="fill"/><circle cx="15" cy="14.5" r="1.2" class="fill"/></svg>
+    <span>Calendar</span>
+  </button>
+  <button class="tab-add" data-action="log" aria-label="Log your period">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button class="tab" data-tab="history" aria-label="History">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h9M5 12h14M5 17.5h6"/><circle cx="17.5" cy="6.5" r="1.5" class="fill"/><circle cx="14.5" cy="17.5" r="1.5" class="fill"/></svg>
+    <span>History</span>
+  </button>
+  <button class="tab" data-tab="settings" aria-label="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<!-- ============ BOTTOM SHEET ============ -->
+<div class="sheet-wrap" id="sheet" hidden>
+  <div class="sheet-backdrop" data-action="close-sheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <button class="icon-btn sheet-close" data-action="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button class="toast-btn" id="toast-btn" hidden></button></div>
+<div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

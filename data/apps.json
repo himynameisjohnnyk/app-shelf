@@ -31,6 +31,87 @@
     "comingSoon": false
   },
   {
+    "id": "mycycle",
+    "name": "My Cycle",
+    "category": "utilities",
+    "type": "web",
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "summary": "A private period tracker that predicts your next period. Works offline.",
+    "description": "Track your period, see when the next one is likely to start, and keep a record of your cycles. Everything you log stays on your own phone; nothing is uploaded.\n\n• Log when a period starts and ends, and how heavy each day is\n• Predicts the next period with a likely range, based on your last cycles and your age\n• Calendar with predicted days, fertile window (an estimate, not birth control) and ovulation\n• History with average cycle and period length and a cycle-by-cycle chart\n• Log spotting, with notes on where it falls in your cycle\n• Gentle notes when something is worth a doctor's look\n• Save and restore a backup file\n\nUse it here in the browser, or:\n• Android: download the APK, tap it, allow \"Install from this source\", then Install. If Play Protect warns you, tap More details > Install anyway.\n• iPhone: open this site in Safari, launch My Cycle, tap Share > Add to Home Screen.\n\nThe app and the website keep separate data. Use Settings > Save a backup file to move between them.",
+    "icon": "assets/apps/mycycle/icon.png",
+    "screenshots": [
+      "assets/apps/mycycle/today.jpg",
+      "assets/apps/mycycle/calendar.jpg",
+      "assets/apps/mycycle/history.jpg"
+    ],
+    "url": "apps/mycycle/index.html",
+    "downloads": [
+      {
+        "label": "Android APK",
+        "url": "downloads/MyCycle.apk",
+        "size": "312 KB"
+      }
+    ],
+    "platform": "Any browser; Android 7 or newer for the APK",
+    "version": "1.0",
+    "updated": "2026-11-30",
+    "comingSoon": false
+  },
+  {
+    "id": "strick-macros",
+    "name": "Strick Macros",
+    "category": "utilities",
+    "type": "web",
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "summary": "Track calories, carbs, sugar, protein and fat. Scan barcodes or add foods by hand.",
+    "description": "Track calories, carbs, sugar, protein and fat. Strive daily.\n\n• Set daily goals for calories, carbs and sugar (protein and fat goals are optional)\n• Scan a barcode or find and enter a food by hand\n• Log your weight\n• Progress: weekly totals and trends for each nutrient\n• Gym: track your PRs for bench press, squat, deadlift and power clean\n\nInstall it on your phone: open it in the browser, then use the browser menu > \"Install app\" or \"Add to Home screen\".",
+    "icon": "assets/apps/strick-macros/icon.png",
+    "screenshots": [
+      "assets/apps/strick-macros/today.jpg",
+      "assets/apps/strick-macros/progress.jpg",
+      "assets/apps/strick-macros/gym.jpg"
+    ],
+    "url": "https://strick-macros.netlify.app/",
+    "downloads": [],
+    "platform": "Any browser (phone or computer)",
+    "version": "1.0",
+    "updated": "2026-11-30",
+    "comingSoon": false
+  },
+  {
+    "id": "hourfall-tuner",
+    "name": "Hourfall Scale Tuner",
+    "category": "utilities",
+    "type": "web",
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "summary": "See any guitar scale on the fretboard. Pick a key and a scale, then tap a fret to hear it.",
+    "description": "See any guitar scale on the fretboard. Pick a key and a scale, then tap a fret to hear it. Hourfall edition.\n\n• All 12 keys and 33 scales, from Minor Pentatonic and Blues to modes and world scales\n• Filter scales by music style: rock, blues, metal, jazz, country, pop, funk, folk, classical, flamenco, Latin, fusion and more\n• 14 tunings, including Drop D, DADGAD, open tunings and 7-string\n• Show notes or intervals, highlight the root or root/3rd/5th\n• Pick a position to see one playable box, or press Play to hear the scale at slow, medium or fast speed\n\nInstall it on your phone: open it in the browser, then \"Add to Home screen\".",
+    "icon": "assets/apps/hourfall-tuner/icon.png",
+    "screenshots": [
+      "assets/apps/hourfall-tuner/desktop.jpg",
+      "assets/apps/hourfall-tuner/phone.jpg",
+      "assets/apps/hourfall-tuner/fretboard.jpg"
+    ],
+    "url": "https://hourfall-scale-tuner.netlify.app/",
+    "downloads": [],
+    "platform": "Any browser (phone or computer)",
+    "version": "1.0",
+    "updated": "2026-11-30",
+    "comingSoon": false
+  },
+  {
     "id": "compass-speed",
     "name": "Compass & Speed",
     "category": "utilities",
@@ -104,81 +185,6 @@
       }
     ],
     "platform": "Windows 10/11",
-    "version": "1.0",
-    "updated": "2026-11-30",
-    "comingSoon": true
-  },
-  {
-    "id": "mycycle",
-    "name": "MyCycle",
-    "category": "utilities",
-    "type": "download",
-    "platforms": [
-      "android"
-    ],
-    "summary": "Details coming soon.",
-    "description": "(Details coming soon.)",
-    "icon": "",
-    "screenshots": [],
-    "url": "",
-    "downloads": [
-      {
-        "label": "Download",
-        "url": "",
-        "size": ""
-      }
-    ],
-    "platform": "",
-    "version": "1.0",
-    "updated": "2026-11-30",
-    "comingSoon": true
-  },
-  {
-    "id": "strick-macros",
-    "name": "Strick Macros",
-    "category": "utilities",
-    "type": "download",
-    "platforms": [
-      "desktop"
-    ],
-    "summary": "Details coming soon.",
-    "description": "(Details coming soon.)",
-    "icon": "",
-    "screenshots": [],
-    "url": "",
-    "downloads": [
-      {
-        "label": "Download",
-        "url": "",
-        "size": ""
-      }
-    ],
-    "platform": "",
-    "version": "1.0",
-    "updated": "2026-11-30",
-    "comingSoon": true
-  },
-  {
-    "id": "hourfall-tuner",
-    "name": "Hourfall Tuner",
-    "category": "utilities",
-    "type": "download",
-    "platforms": [
-      "desktop"
-    ],
-    "summary": "Details coming soon.",
-    "description": "(Details coming soon.)",
-    "icon": "",
-    "screenshots": [],
-    "url": "",
-    "downloads": [
-      {
-        "label": "Download",
-        "url": "",
-        "size": ""
-      }
-    ],
-    "platform": "",
     "version": "1.0",
     "updated": "2026-11-30",
     "comingSoon": true

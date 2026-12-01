@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="60" cy="111" rx="30" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- big soft drop -->
+  <path d="M60 14C60 14 28 52 28 74a32 32 0 0 0 64 0C92 52 60 14 60 14z" fill="#F4A7BC"/>
+  <path d="M60 14C60 14 28 52 28 74a32 32 0 0 0 32 32c-12-6-20-18-20-34 0-20 20-58 20-58z" fill="#F9C9D7"/>
+  <path d="M42 64c2-8 7-16 11-22" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85"/>
+  <circle cx="40" cy="74" r="3" fill="#fff" opacity=".85"/>
+  <!-- little heart -->
+  <path d="M64 88c-6.4-4-10-7.4-10-11a4.3 4.3 0 0 1 10-2 4.3 4.3 0 0 1 10 2c0 3.6-3.6 7-10 11z" fill="#fff"/>
+  <!-- tiny drops -->
+  <path d="M96 40c0 0-7 8-7 12.5a7 7 0 0 0 14 0C103 48 96 40 96 40z" fill="#EC86A1"/>
+  <path d="M22 30c0 0-5 5.8-5 9a5 5 0 0 0 10 0c0-3.2-5-9-5-9z" fill="#C9B2EA"/>
+  <!-- sparkles -->
+  <path d="M94 76l2.2 5.4L101.6 84l-5.4 2.2L94 91.6l-2.2-5.4L86.4 84l5.4-2.2z" fill="#E5B04B"/>
+  <path d="M24 86l1.6 3.9 3.9 1.6-3.9 1.6L24 97l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#F4A7BC"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="60" cy="111" rx="34" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- cap -->
+  <rect x="47" y="10" width="26" height="42" rx="6" fill="#5E3350"/>
+  <rect x="51" y="14" width="5" height="33" rx="2.5" fill="#8A5A7A"/>
+  <!-- neck -->
+  <rect x="44" y="48" width="32" height="9" rx="3" fill="#E2D3F5"/>
+  <!-- glass + polish -->
+  <rect x="28" y="54" width="64" height="56" rx="18" fill="#E2D3F5"/>
+  <rect x="32" y="61" width="56" height="45" rx="14" fill="#9672CC"/>
+  <path d="M32 75c10-4 18 4 28 0s18-4 28 0" stroke="#B394DE" stroke-width="3" fill="none" opacity=".8"/>
+  <path d="M38 68v24" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+  <circle cx="38" cy="98" r="2.5" fill="#fff" opacity=".65"/>
+  <!-- shimmer -->
+  <circle cx="66" cy="84" r="1.6" fill="#fff" opacity=".7"/>
+  <circle cx="76" cy="92" r="1.2" fill="#fff" opacity=".6"/>
+  <circle cx="58" cy="96" r="1.2" fill="#fff" opacity=".6"/>
+  <circle cx="80" cy="76" r="1.4" fill="#fff" opacity=".6"/>
+  <!-- sparkles -->
+  <path d="M96 24l2.6 6.4L105 33l-6.4 2.6L96 42l-2.6-6.4L87 33l6.4-2.6z" fill="#F4A7BC"/>
+  <path d="M22 30l1.6 3.9 3.9 1.6-3.9 1.6L22 41l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#E5B04B"/>
+</svg>

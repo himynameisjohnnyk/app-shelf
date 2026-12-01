@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="60" cy="111" rx="40" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- open lid -->
+  <path d="M24 66l4-34a6 6 0 0 1 6-5h52a6 6 0 0 1 6 5l4 34z" fill="#C64873"/>
+  <path d="M31 62l3-28h52l3 28z" fill="#F9C9D7"/>
+  <!-- ring band (bottom tucked into the cushion) -->
+  <circle cx="60" cy="62" r="13" fill="none" stroke="#E5B04B" stroke-width="5"/>
+  <path d="M49 56a13 13 0 0 1 9-7" stroke="#F8DE9F" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- diamond -->
+  <path d="M51 41l5-6h8l5 6-9 10z" fill="#E2D3F5"/>
+  <path d="M51 41h18l-9 10z" fill="#C9B2EA"/>
+  <path d="M56 35l4 6 4-6z" fill="#fff"/>
+  <!-- cushion -->
+  <rect x="26" y="64" width="68" height="14" rx="7" fill="#F4A7BC"/>
+  <path d="M34 71h52" stroke="#DE6489" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- box front -->
+  <rect x="22" y="74" width="76" height="34" rx="8" fill="#DE6489"/>
+  <rect x="22" y="74" width="76" height="6" fill="#C64873"/>
+  <circle cx="60" cy="92" r="3.4" fill="#E5B04B"/>
+  <path d="M28 86v14" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".4"/>
+  <!-- sparkles -->
+  <path d="M82 14l2.6 6.4L91 23l-6.4 2.6L82 32l-2.6-6.4L73 23l6.4-2.6z" fill="#E5B04B"/>
+  <path d="M38 14l1.6 3.9 3.9 1.6-3.9 1.6L38 25l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#E5B04B"/>
+  <circle cx="102" cy="44" r="2.4" fill="#C9B2EA"/>
+</svg>

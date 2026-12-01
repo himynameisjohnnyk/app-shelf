@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="60" cy="111" rx="36" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- bottom macaron: pink with raspberry filling -->
+  <g transform="translate(60 94)">
+    <path d="M-28 5h56v3a7 7 0 0 1-7 7h-42a7 7 0 0 1-7-7z" fill="#EC86A1"/>
+    <rect x="-27" y="-1" width="54" height="8" rx="4" fill="#C64873"/>
+    <rect x="-28" y="-4" width="56" height="5" rx="2.5" fill="#F9C9D7"/>
+    <path d="M-28-3c0-10 12-15 28-15s28 5 28 15z" fill="#F4A7BC"/>
+    <path d="M-17-9c4-3 9-4 14-4.4" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>
+  </g>
+  <!-- middle macaron: lilac with cream filling -->
+  <g transform="translate(55 70) rotate(-6)">
+    <path d="M-26 5h52v3a7 7 0 0 1-7 7h-38a7 7 0 0 1-7-7z" fill="#B79BE0"/>
+    <rect x="-25" y="-1" width="50" height="8" rx="4" fill="#FFF8F1"/>
+    <rect x="-26" y="-4" width="52" height="5" rx="2.5" fill="#E2D3F5"/>
+    <path d="M-26-3c0-9 11-14 26-14s26 5 26 14z" fill="#C9B2EA"/>
+    <path d="M-15-8.5c4-3 8-4 13-4.2" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>
+  </g>
+  <!-- top macaron: mint with cream filling -->
+  <g transform="translate(64 47) rotate(5)">
+    <path d="M-24 5h48v3a6 6 0 0 1-6 6h-36a6 6 0 0 1-6-6z" fill="#8FCFA9"/>
+    <rect x="-23" y="-1" width="46" height="7" rx="3.5" fill="#FFF8F1"/>
+    <rect x="-24" y="-4" width="48" height="5" rx="2.5" fill="#D4EEDF"/>
+    <path d="M-24-3c0-9 10-13 24-13s24 4 24 13z" fill="#A9DDBF"/>
+    <path d="M-14-8c4-2.6 8-3.6 12-3.8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>
+  </g>
+  <!-- hearts and sparkles -->
+  <path d="M98 34c-4.5-2.9-7-5.2-7-7.7a3 3 0 0 1 7-1.2 3 3 0 0 1 7 1.2c0 2.5-2.5 4.8-7 7.7z" fill="#F4A7BC"/>
+  <path d="M20 22l2.6 6.4L29 31l-6.4 2.6L20 40l-2.6-6.4L11 31l6.4-2.6z" fill="#E5B04B"/>
+  <circle cx="26" cy="56" r="2.4" fill="#C9B2EA"/>
+</svg>

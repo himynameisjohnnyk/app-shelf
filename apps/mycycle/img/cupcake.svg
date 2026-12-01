@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <ellipse cx="60" cy="111" rx="32" ry="5" fill="#E9B3C5" opacity=".5"/>
+  <!-- candle -->
+  <circle cx="60" cy="16" r="10" fill="#FFE7D6" opacity=".9"/>
+  <path d="M60 7c4 5 5.2 8.2 5.2 10.6a5.2 5.2 0 0 1-10.4 0C54.8 15.2 56 12 60 7z" fill="#F5B94D"/>
+  <path d="M60 13.5c1.8 2.4 2.5 4 2.5 5.2a2.5 2.5 0 0 1-5 0c0-1.2.7-2.8 2.5-5.2z" fill="#FFF1C7"/>
+  <rect x="56" y="24" width="8" height="20" rx="2.5" fill="#C9B2EA"/>
+  <path d="M56 30l8-3M56 37l8-3" stroke="#fff" stroke-width="2" opacity=".8"/>
+  <!-- frosting -->
+  <path d="M30 70c-6 0-8-8-2-11 0-7 7-10 12-8 2-6 9-9 15-6 4-4 12-4 16 1 6-2 13 2 13 9 7 1 9 9 3 13z" fill="#F4A7BC"/>
+  <path d="M34 62c6-3 12-3 17 0 5-3 12-3 17 0 5-3 12-3 17 0" stroke="#F9C9D7" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M40 50c3-2 7-3 10-2" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/>
+  <!-- sprinkles -->
+  <g stroke-width="3" stroke-linecap="round">
+    <path d="M46 57l3-2" stroke="#E5B04B"/>
+    <path d="M62 52l3 1.5" stroke="#9672CC"/>
+    <path d="M76 58l2.5-2.5" stroke="#8FCFA9"/>
+    <path d="M54 64l-3 1" stroke="#9672CC"/>
+    <path d="M70 64l3 1" stroke="#E5B04B"/>
+  </g>
+  <!-- wrapper -->
+  <path d="M30 70h60l-7 38H37z" fill="#C9B2EA"/>
+  <path d="M42 70l3 38M54 70l1 38M66 70l-1 38M78 70l-3 38" stroke="#E2D3F5" stroke-width="3"/>
+  <path d="M30 70h60" stroke="#B79BE0" stroke-width="3" stroke-linecap="round"/>
+  <!-- sparkles -->
+  <path d="M98 34l2.6 6.4L107 43l-6.4 2.6L98 52l-2.6-6.4L89 43l6.4-2.6z" fill="#E5B04B"/>
+  <path d="M20 40l1.6 3.9 3.9 1.6-3.9 1.6L20 51l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#F4A7BC"/>
+</svg>
