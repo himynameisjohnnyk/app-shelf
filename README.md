@@ -94,3 +94,7 @@ Good to know:
 - When you approve an uploaded installer, it's copied to your GitHub Releases, like your own apps.
 - Community web apps stay on the creator's own https site and open inside a locked-down frame, so they can't touch your site.
 - To take a community app down later, remove it on the Admin page.
+
+## Click counter
+
+Each app card shows how many times the app was used (plays + downloads), and the app's page shows plays, downloads and page views. It uses the same Supabase project as the star ratings: after setting that up, run `supabase-clicks.sql` in the SQL Editor once. Each browser counts once per app per day, so refreshing doesn't inflate the numbers. To hide the counts, set `showClicks: false` in `config.js`.

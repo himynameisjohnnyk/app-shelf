@@ -23,6 +23,8 @@ window.SITE = {
   // "Submit your own app" uses the same Supabase project, plus a virus-scan function.
   // See README.md, "Turn on app submissions".
   scanFunction: "scan-submission",
+  // Show how many times each app was played or downloaded (needs Supabase + supabase-clicks.sql).
+  showClicks: true,
 
   // Your crypto wallet addresses. Paste each address between the quotes.
   // A coin with an empty address is hidden from the Donate page.

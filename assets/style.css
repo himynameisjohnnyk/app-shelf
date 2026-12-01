@@ -176,3 +176,4 @@ dl.facts dd { margin: 0; }
 .creator .qr svg { width: 100%; height: 100%; }
 .terms h2 { font-size: 16px; margin: 22px 0 6px; }
 .terms p, .terms li { color: #c9d3dd; }
+.clicks { white-space: nowrap; }

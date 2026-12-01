@@ -50,6 +50,7 @@
   document.getElementById("newtab").href = app.url;
   const frame = document.createElement("iframe");
   frame.src = app.url;
+  Shelf.track(app.id, "launch");
   frame.title = app.name;
   frame.allow = "fullscreen; autoplay; gamepad; clipboard-write; camera";
   // Apps from other people run locked down: no access to this site, no redirecting the page.

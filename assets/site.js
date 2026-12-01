@@ -124,6 +124,39 @@
     try { return Number(localStorage.getItem("my_rating_" + appId)) || 0; } catch (e) { return 0; }
   }
 
+
+  // ---------- Click counter (Supabase) ----------
+  // kind: "view" (app page opened), "launch" (web app started), "download" (download button)
+  const clicksOn = () => S.showClicks !== false && !!(S.supabase && S.supabase.url && S.supabase.anonKey);
+  function track(appId, kind) {
+    if (!clicksOn()) return;
+    try {
+      fetch(`${S.supabase.url}/rest/v1/rpc/track_click`, {
+        method: "POST", headers: sbHeaders(), keepalive: true,
+        body: JSON.stringify({ p_app_id: appId, p_kind: kind, p_client_id: clientId() })
+      }).catch(() => {});
+    } catch (e) {}
+  }
+  // Returns { appId: { views, launches, downloads, uses } }  (uses = launches + downloads)
+  async function getClicks() {
+    if (!clicksOn()) return {};
+    try {
+      const res = await fetch(`${S.supabase.url}/rest/v1/click_summary?select=app_id,views,launches,downloads`, { headers: sbHeaders() });
+      if (!res.ok) return {};
+      const out = {};
+      (await res.json()).forEach(r => {
+        const v = { views: +r.views || 0, launches: +r.launches || 0, downloads: +r.downloads || 0 };
+        v.uses = v.launches + v.downloads; out[r.app_id] = v;
+      });
+      return out;
+    } catch (e) { return {}; }
+  }
+  const fmtCount = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+  function clicksHtml(c) {
+    if (!c || !c.uses) return "";
+    return `<span class="clicks" title="${c.launches} plays, ${c.downloads} downloads, ${c.views} page views">${fmtCount(c.uses)} ${c.uses === 1 ? "use" : "uses"}</span>`;
+  }
+
   // ---------- 3D background (Blueprint theme) ----------
   function loadScript(src) {
     return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
@@ -168,5 +201,5 @@
     }
   }
 
-  window.Shelf = { esc, catLabel, appPlatforms, platformPills, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome };
+  window.Shelf = { esc, catLabel, appPlatforms, platformPills, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome, track, getClicks, clicksHtml, fmtCount };
 })();

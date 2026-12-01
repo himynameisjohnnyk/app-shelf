@@ -30,12 +30,12 @@
 </main>
 <script>
 (async function () {
-  const { esc, catLabel, appPlatforms, platformPills, iconHtml, starsHtml, loadApps, getRatings, renderChrome } = Shelf;
+  const { esc, catLabel, appPlatforms, platformPills, iconHtml, starsHtml, loadApps, getRatings, getClicks, clicksHtml, renderChrome } = Shelf;
   renderChrome("apps");
   document.getElementById("hero-title").textContent = SITE.name;
   document.getElementById("hero-tagline").textContent = SITE.tagline;
 
-  let apps = [], ratings = {}, cat = "all", plat = "all", q = "";
+  let apps = [], ratings = {}, clicks = {}, cat = "all", plat = "all", q = "";
   const tabs = [{ id: "all", label: "All" }, ...SITE.categories];
   const tabsEl = document.getElementById("tabs");
 
@@ -70,7 +70,7 @@
           ${platformPills(a)}</div>
         </div></div>
         <p>${esc(a.summary)}</p>
-        <div class="card-bottom"><span>${starsHtml(r.avg, r.count)}</span><span>${esc(a.platform || "")}</span></div>
+        <div class="card-bottom"><span>${starsHtml(r.avg, r.count)}</span>${clicksHtml(clicks[a.id]) || `<span>${esc(a.platform || "")}</span>`}</div>
       </a>`;
     }).join("");
     document.getElementById("empty").classList.toggle("hidden", list.length > 0);
@@ -79,7 +79,7 @@
   drawTabs(); drawPtabs();
   try { apps = await loadApps(); } catch (e) { document.getElementById("empty").textContent = "Couldn't load the apps list."; }
   draw();
-  ratings = await getRatings();
+  [ratings, clicks] = await Promise.all([getRatings(), getClicks()]);
   draw();
 })();
 </script>

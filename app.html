@@ -19,7 +19,7 @@
 </main>
 <script>
 (async function () {
-  const { esc, catLabel, platformPills, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome } = Shelf;
+  const { esc, catLabel, platformPills, iconHtml, starsHtml, loadApps, getRatings, rate, myRating, ratingsOn, renderChrome, track, getClicks, fmtCount } = Shelf;
   renderChrome("apps");
   const root = document.getElementById("root");
   const id = new URLSearchParams(location.search).get("id");
@@ -34,7 +34,7 @@
   }
   (app.downloads || []).forEach(d => {
     actions += d.url
-      ? `<a class="btn ${app.type === "web" ? "secondary" : ""}" href="${esc(d.url)}" target="_blank" rel="noopener">⬇ ${esc(d.label || "Download")}${d.size ? ` <span style="opacity:.75;font-weight:400">${esc(d.size)}</span>` : ""}</a>`
+      ? `<a class="btn ${app.type === "web" ? "secondary" : ""}" href="${esc(d.url)}" target="_blank" rel="noopener" data-dl>⬇ ${esc(d.label || "Download")}${d.size ? ` <span style="opacity:.75;font-weight:400">${esc(d.size)}</span>` : ""}</a>`
       : `<button class="btn" disabled title="Not uploaded yet">⬇ ${esc(d.label || "Download")} (coming soon)</button>`;
   });
 
@@ -90,6 +90,7 @@
             ${app.platform ? `<dt>Runs on</dt><dd>${esc(app.platform)}</dd>` : ""}
             ${app.updated ? `<dt>Updated</dt><dd>${esc(app.updated)}</dd>` : ""}
             <dt>Price</dt><dd>Free</dd>
+            <dt class="hidden" id="uses-dt">Used</dt><dd class="hidden" id="uses-dd"></dd>
           </dl>
         </div>
         ${app.community && app.creator ? creatorHtml(app.creator) : `<div class="panel">
@@ -104,6 +105,19 @@
   if (cq && window.qrcode) { try { const q = qrcode(0, "M"); q.addData(cq.dataset.uri); q.make(); cq.innerHTML = q.createSvgTag({ margin: 0, scalable: true }); } catch (e) {} }
   const cc = document.getElementById("copy-creator");
   if (cc) cc.onclick = async () => { try { await navigator.clipboard.writeText(cc.dataset.addr); cc.textContent = "Copied!"; } catch (e) { cc.textContent = "Select the address to copy"; } setTimeout(() => (cc.textContent = "Copy address"), 2000); };
+  // Click counter: this page view, and download clicks. (Launches are counted on the play page.)
+  track(app.id, "view");
+  root.addEventListener("click", e => { if (e.target.closest("[data-dl]")) track(app.id, "download"); });
+  getClicks().then(all => {
+    const c = all[app.id]; if (!c) return;
+    const parts = [];
+    if (c.launches) parts.push(`${fmtCount(c.launches)} play${c.launches === 1 ? "" : "s"}`);
+    if (c.downloads) parts.push(`${fmtCount(c.downloads)} download${c.downloads === 1 ? "" : "s"}`);
+    parts.push(`${fmtCount(c.views)} page view${c.views === 1 ? "" : "s"}`);
+    document.getElementById("uses-dd").textContent = parts.join(", ");
+    document.getElementById("uses-dt").classList.remove("hidden"); document.getElementById("uses-dd").classList.remove("hidden");
+  });
+
   const rateEl = document.getElementById("rate"), note = document.getElementById("rate-note");
   let mine = myRating(app.id);
   const paint = (n) => rateEl.querySelectorAll("button").forEach(b => { b.classList.toggle("on", +b.dataset.n <= n); b.setAttribute("aria-checked", +b.dataset.n === mine); });
