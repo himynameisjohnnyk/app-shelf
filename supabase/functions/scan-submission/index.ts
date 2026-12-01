@@ -62,15 +62,17 @@ Deno.serve(async (req) => {
     return json({ status, report });
   };
 
-  // Wait for a VirusTotal analysis to finish (up to ~80 seconds).
+  // Wait for a VirusTotal analysis to finish (up to ~100 seconds). The free key allows only
+  // 4 requests a minute, so check every 16 seconds rather than more often.
+  const total = (st: Stats | null) => st ? Object.values(st).reduce((a: number, b) => a + (Number(b) || 0), 0) : 0;
   async function waitFor(analysisId: string): Promise<Stats | null> {
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 6; i++) {
+      await sleep(16000);
       const r = await vt(`/analyses/${analysisId}`);
       if (r.ok) {
         const a = await r.json();
         if (a.data?.attributes?.status === "completed") return a.data.attributes.stats as Stats;
       }
-      await sleep(5000);
     }
     return null;
   }
@@ -90,7 +92,7 @@ Deno.serve(async (req) => {
       if (known.ok) {
         stats = (await known.json()).data.attributes.last_analysis_stats;
         // Seen but not finished analysing yet: treat as still scanning.
-        if (stats && Object.values(stats).reduce((a: number, b) => a + (Number(b) || 0), 0) === 0) stats = null;
+        if (total(stats) === 0) stats = null;
       } else {
         let uploadUrl = VT + "/files";
         if (buf.length > 32 * 1024 * 1024) uploadUrl = (await (await vt("/files/upload_url")).json()).data;
@@ -106,11 +108,16 @@ Deno.serve(async (req) => {
 
     // 2) Links (web app address or outside download link)
     for (const link of [sub.web_url, sub.download_url].filter(Boolean) as string[]) {
+      const urlId = btoa(link).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
       const fd = new URLSearchParams({ url: link });
       const r = await vt("/urls", { method: "POST", body: fd, headers: { "Content-Type": "application/x-www-form-urlencoded" } });
       if (!r.ok) throw new Error("VirusTotal link scan failed: " + r.status);
-      const stats = await waitFor((await r.json()).data.id);
-      const urlId = btoa(link).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+      let stats = await waitFor((await r.json()).data.id);
+      if (!stats) {
+        // Still queued at VirusTotal: use its latest finished report for this address, if any.
+        const last = await vt(`/urls/${urlId}`);
+        if (last.ok) { const st = (await last.json()).data?.attributes?.last_analysis_stats as Stats; if (total(st) > 0) stats = st; }
+      }
       items.push({ what: "link", url: link, stats, link: `https://www.virustotal.com/gui/url/${urlId}` });
       if (!stats) pending = true; else if (stats.malicious > 0 || stats.suspicious > 1) bad = true;
     }
