@@ -29,7 +29,7 @@ window.SITE = {
   wallets: [
     { coin: "Bitcoin",  symbol: "BTC",  scheme: "bitcoin",  address: "" },
     { coin: "Ethereum", symbol: "ETH",  scheme: "ethereum", address: "0x1943f0eC8746617A88A82e3FEBF697A6ECb4f03e" },
-    { coin: "Solana",   symbol: "SOL",  scheme: "solana",   address: "" },
+    { coin: "Solana",   symbol: "SOL",  scheme: "solana",   address: "5D5XAWWBKDaPdeQ4heZrS3s94dp3gtqLuiNUtfvMPqGc" },
     { coin: "Algorand", symbol: "ALGO", scheme: "algorand", address: "7MXZ7XBR6NFAVIJMKMOCSMUXB4W6WGLCZXNOF6BKEYICUJMBOIAUQRYQM4" }
   ],
 
