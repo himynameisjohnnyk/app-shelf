@@ -27,7 +27,7 @@ window.SITE = {
   // Your crypto wallet addresses. Paste each address between the quotes.
   // A coin with an empty address is hidden from the Donate page.
   wallets: [
-    { coin: "Bitcoin",  symbol: "BTC",  scheme: "bitcoin",  address: "" },
+    { coin: "Bitcoin",  symbol: "BTC",  scheme: "bitcoin",  address: "bc1q29as3s0u5w3n2ktd5m47pqapsxxcc7l4ulxpr0" },
     { coin: "Ethereum", symbol: "ETH",  scheme: "ethereum", address: "0x1943f0eC8746617A88A82e3FEBF697A6ECb4f03e" },
     { coin: "Solana",   symbol: "SOL",  scheme: "solana",   address: "5D5XAWWBKDaPdeQ4heZrS3s94dp3gtqLuiNUtfvMPqGc" },
     { coin: "Algorand", symbol: "ALGO", scheme: "algorand", address: "7MXZ7XBR6NFAVIJMKMOCSMUXB4W6WGLCZXNOF6BKEYICUJMBOIAUQRYQM4" }
