@@ -176,7 +176,7 @@
     ],
     "summary": "Cute pets that live on your desktop. Adopt pets, collect diamonds, decorate houses.",
     "description": "Cute pets that live on your Windows desktop. Made together with my sister.\n\n• Adopt pets and start collecting diamonds\n• Save and decorate houses\n• A bunny helper explains any button, or press \"Take the tour!\" to see them all\n• Everything saves by itself\n• Slow computer? Set Graphics to \"Low\"\n\nInstall\n1. Download and run Setup Pet Box.\n2. If Windows says \"Windows protected your PC\", click More info, then Run anyway. (The game was made at home, not by a big company.)\n3. Press \"Install Pet Box\", then \"Play now!\"\n\nNothing else needs installing. To uninstall: Windows Settings > Apps > Pet Box > Uninstall.",
-    "icon": "",
+    "icon": "assets/apps/pet-box/icon.png",
     "screenshots": [],
     "url": "",
     "downloads": [
