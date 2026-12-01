@@ -136,6 +136,7 @@
 
   // ---------- your submissions ----------
   const scanCls = { clean: "ok", flagged: "bad", error: "bad" };
+  const scanning = new Set(), tried = new Set(), scanErrs = {};
   async function drawMine() {
     let list = [];
     try { list = await Subs.mine(); } catch (err) { $("#mine").innerHTML = `<p class="note err">${esc(err.message)}</p>`; return; }
@@ -145,13 +146,15 @@
         <div class="grow"><strong>${esc(s.name)}</strong><br>
           <small>Sent ${new Date(s.created_at).toLocaleDateString()} · <span class="st st-${esc(s.status)}">${esc(Subs.STATUS_LABEL[s.status] || s.status)}</span>
           · <span class="scan ${scanCls[s.scan_status] || ""}">${esc(Subs.SCAN_LABEL[s.scan_status] || s.scan_status)}</span></small>
+          ${scanErrs[s.id] && s.scan_status === "waiting" ? `<br><small class="note err">${esc(scanErrs[s.id])}</small>` : ""}
           ${s.review_note ? `<br><small>Note from the reviewer: ${esc(s.review_note)}</small>` : ""}
         </div>
         ${s.status === "approved" && s.published_app_id ? `<a class="btn secondary small" href="app.html?id=${encodeURIComponent(s.published_app_id)}">View</a>` : ""}
         ${s.status === "pending" ? `<button class="btn danger small" data-withdraw="${esc(s.id)}">Withdraw</button>` : ""}
       </div>`).join("");
     // Kick off a scan for anything still waiting (e.g. if the tab was closed mid-scan).
-    list.filter(s => s.scan_status === "waiting").forEach(s => runScan(s.id));
+    // Only try once per visit, so a failing scan doesn't repeat forever.
+    list.filter(s => s.scan_status === "waiting" && !tried.has(s.id)).forEach(s => runScan(s.id));
   }
   $("#mine").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-withdraw]"); if (!b) return;
@@ -159,10 +162,9 @@
     try { await Subs.withdraw(b.dataset.withdraw); } catch (err) { alert(err.message); }
     drawMine();
   });
-  const scanning = new Set();
   async function runScan(id) {
-    if (scanning.has(id)) return; scanning.add(id);
-    try { await Subs.scan(id); } catch (err) { /* the admin page can re-run it */ }
+    if (scanning.has(id)) return; scanning.add(id); tried.add(id);
+    try { await Subs.scan(id); delete scanErrs[id]; } catch (err) { console.warn(err); scanErrs[id] = err.message; }
     scanning.delete(id); drawMine();
   }
 

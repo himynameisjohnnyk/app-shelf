@@ -139,7 +139,11 @@
   Subs.scan = async function (id) {
     if (live) {
       const { data, error } = await sb.functions.invoke(S.scanFunction || "scan-submission", { body: { id } });
-      if (error) throw new Error("Scan didn't run: " + error.message);
+      if (error) {
+        let why = error.message;
+        try { const b = await error.context.json(); why = b.error || b.message || why; } catch (e) {}
+        throw new Error("Scan didn't run: " + why);
+      }
       return data;
     }
     // Preview: pretend to scan. A file or link with "virus" in its name comes back flagged.
