@@ -17,8 +17,8 @@ window.SITE = {
   // Ratings database (Supabase). Leave blank until you set it up —
   // see README.md, "Turn on star ratings".
   supabase: {
-    url: "",      // e.g. "https://abcdxyz.supabase.co"
-    anonKey: ""   // the long "anon public" key
+    url: "https://seqtjouyjfoqhpgrgfvf.supabase.co",
+    anonKey: "sb_publishable_t39Gdm02gfXcCt7Rr9T1Dg_5Ppyd5nv"   // public key, safe to share
   },
   // "Submit your own app" uses the same Supabase project, plus a virus-scan function.
   // See README.md, "Turn on app submissions".
