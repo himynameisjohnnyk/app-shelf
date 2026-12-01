@@ -151,6 +151,9 @@ create index if not exists submissions_status_idx on public.submissions (status)
 alter table public.submissions enable row level security;
 revoke all on public.submissions from anon;
 grant select, insert, update, delete on public.submissions to authenticated;
+-- The virus-scan function works as the server role, so it needs access too.
+grant select, insert, update, delete on public.submissions to service_role;
+grant select on public.site_admins to service_role;
 
 drop policy if exists "read own or admin" on public.submissions;
 create policy "read own or admin" on public.submissions for select to authenticated
