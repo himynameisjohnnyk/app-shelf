@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <script src="config.js"></script>
 <script src="assets/site.js"></script>
+<script src="assets/qrcode.js"></script>
 </head>
 <body>
 <main>
@@ -39,6 +40,22 @@
 
   const shots = (app.screenshots || []).length
     ? `<div class="shots">${app.screenshots.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" alt="Screenshot of ${esc(app.name)}" loading="lazy"></a>`).join("")}</div>` : "";
+
+  function creatorHtml(c) {
+    const link = /^https:\/\//.test(c.link || "") ? c.link : "";
+    const d = c.donate && /^[A-Za-z0-9]{20,120}$/.test(c.donate.address || "") ? c.donate : null;
+    const w = d ? (SITE.wallets.find(x => x.symbol === d.coin) || null) : null;
+    return `<div class="panel creator">
+      <h2>Made by ${esc(c.name)}</h2>
+      <p class="note" style="margin:0 0 10px">A community app, shared by its creator. It was virus-scanned and reviewed before it went up.</p>
+      ${link ? `<a class="btn secondary small" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Creator's website</a>` : ""}
+      ${d && w ? `<h2 style="margin-top:16px">Tip the creator (${esc(d.coin)})</h2>
+        <div class="qr" id="creator-qr" role="img" aria-label="QR code for the creator's ${esc(w.coin)} address" data-uri="${esc(w.scheme + ":" + d.address)}"></div>
+        <div class="addr">${esc(d.address)}</div>
+        <button class="btn secondary small" id="copy-creator" data-addr="${esc(d.address)}">Copy address</button>
+        <p class="note">Tips go straight to the creator. Double-check the network before sending.</p>` : ""}
+    </div>`;
+  }
 
   root.insertAdjacentHTML("beforeend", `
     <div class="detail-head">
@@ -75,14 +92,18 @@
             <dt>Price</dt><dd>Free</dd>
           </dl>
         </div>
-        <div class="panel">
+        ${app.community && app.creator ? creatorHtml(app.creator) : `<div class="panel">
           <h2>Enjoying it?</h2>
           <p class="note" style="margin:0 0 12px">All apps here are free. If you'd like to say thanks, you can tip in crypto.</p>
           <a class="btn secondary small" href="donate.html">Donate</a>
-        </div>
+        </div>`}
       </aside>
     </div>`);
 
+  const cq = document.getElementById("creator-qr");
+  if (cq && window.qrcode) { try { const q = qrcode(0, "M"); q.addData(cq.dataset.uri); q.make(); cq.innerHTML = q.createSvgTag({ margin: 0, scalable: true }); } catch (e) {} }
+  const cc = document.getElementById("copy-creator");
+  if (cc) cc.onclick = async () => { try { await navigator.clipboard.writeText(cc.dataset.addr); cc.textContent = "Copied!"; } catch (e) { cc.textContent = "Select the address to copy"; } setTimeout(() => (cc.textContent = "Copy address"), 2000); };
   const rateEl = document.getElementById("rate"), note = document.getElementById("rate-note");
   let mine = myRating(app.id);
   const paint = (n) => rateEl.querySelectorAll("button").forEach(b => { b.classList.toggle("on", +b.dataset.n <= n); b.setAttribute("aria-checked", +b.dataset.n === mine); });

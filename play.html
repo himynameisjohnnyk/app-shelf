@@ -42,6 +42,7 @@
   let app;
   try { app = (await loadApps()).find(a => a.id === id); } catch (e) {}
   const stage = document.getElementById("stage");
+  if (app && app.community && !/^https:\/\//.test(app.url || "")) app.url = ""; // community apps must live on their own https site
   if (!app || !app.url) { stage.innerHTML = `<p class="empty" style="color:#ccc">That app wasn't found.</p>`; return; }
   document.title = app.name + " · " + SITE.name;
   document.getElementById("title").innerHTML = iconHtml(app) + `<span>${esc(app.name)}</span>`;
@@ -51,6 +52,11 @@
   frame.src = app.url;
   frame.title = app.name;
   frame.allow = "fullscreen; autoplay; gamepad; clipboard-write; camera";
+  // Apps from other people run locked down: no access to this site, no redirecting the page.
+  if (app.community || app.sandboxed) {
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-downloads allow-modals");
+    frame.referrerPolicy = "no-referrer";
+  }
   frame.setAttribute("allowfullscreen", "");
   frame.addEventListener("load", () => frame.focus());
   stage.addEventListener("pointerdown", () => frame.focus());

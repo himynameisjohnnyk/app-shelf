@@ -151,3 +151,28 @@ dl.facts dd { margin: 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .checks label { display: flex; align-items: center; gap: 6px; font-weight: 400; }
 .pill.soon { color: #ffcf99; border-color: #6b4a24; background: #2a1d0e; }
+
+/* submit / review */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.steps .panel + .panel { margin-top: 0; }
+.step b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; }
+.step h3 { margin: 8px 0 4px; font-size: 15px; }
+.step p { margin: 0; color: var(--muted); font-size: 14px; }
+.who { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--muted); flex-wrap: wrap; }
+.who b { color: var(--text); }
+.sub-h { margin: 10px 0 0; font-size: 15px; }
+.form .lbl { font-weight: 500; font-size: 14px; }
+.form label.agree, label.agree { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.agree input { margin-top: 4px; }
+.scan.ok, .st-approved { color: var(--ok); }
+.scan.bad, .st-rejected { color: var(--danger); }
+.scan-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 14px; background: var(--bg); }
+.scan-box.ok { border-color: #23533a; }
+.scan-box.bad { border-color: #5a2a2a; }
+.scan-box ul { margin: 6px 0; padding-left: 18px; color: var(--muted); }
+.review .shots img { height: 160px; }
+.pill.community { color: #ffd38a; border-color: #6b5524; background: #2a210e; }
+.creator .qr { background: #fff; border-radius: 10px; padding: 8px; width: 140px; height: 140px; margin: 10px 0; }
+.creator .qr svg { width: 100%; height: 100%; }
+.terms h2 { font-size: 16px; margin: 22px 0 6px; }
+.terms p, .terms li { color: #c9d3dd; }

@@ -40,7 +40,7 @@
     return app.type === "web" ? ["web"] : ["desktop"];
   }
   function platformPills(app) {
-    return (app.comingSoon ? `<span class="pill soon">Coming soon</span>` : "") + appPlatforms(app).map(id => {
+    return (app.comingSoon ? `<span class="pill soon">Coming soon</span>` : "") + (app.community ? `<span class="pill community">Community</span>` : "") + appPlatforms(app).map(id => {
       const p = (S.platforms || []).find(p => p.id === id);
       return `<span class="pill plat-${esc(id)}">${esc(p ? p.label : id)}</span>`;
     }).join("");
@@ -63,7 +63,10 @@
   async function loadApps() {
     const res = await fetch("data/apps.json?t=" + Date.now());
     if (!res.ok) throw new Error("Could not load apps list");
-    return res.json();
+    const apps = await res.json();
+    // Preview only: community apps approved in the review queue (kept in this browser).
+    if (S.demoSubmit) { try { apps.push(...JSON.parse(localStorage.getItem("demo_published") || "[]")); } catch (e) {} }
+    return apps;
   }
 
   // ---------- Ratings (Supabase) ----------
@@ -138,6 +141,7 @@
       <a class="brand" href="index.html"><span class="brand-mark">◆</span>${esc(S.name)}</a>
       <nav class="nav">
         <a href="index.html" class="${active === "apps" ? "active" : ""}">Apps</a>
+        <a href="submit.html" class="${active === "submit" ? "active" : ""}">Submit</a>
         <a href="donate.html" class="${active === "donate" ? "active" : ""}">Donate</a>
       </nav></div>`;
     document.body.prepend(header);

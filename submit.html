@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submit an app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+<script src="assets/site.js"></script>
+<script src="assets/vendor/supabase-2.119.0.js"></script>
+<script src="assets/subs.js"></script>
+</head>
+<body>
+<main>
+<div class="wrap" style="max-width:860px">
+  <section class="hero banner">
+    <h1>Submit your app</h1>
+    <p>Made a free game or tool? Send it in. Every app is checked for viruses and reviewed by hand before it goes on the shelf, and you get the credit.</p>
+  </section>
+
+  <div class="steps">
+    <div class="panel step"><b>1</b><h3>Sign in</h3><p>With your email. No password: we send you a sign-in link.</p></div>
+    <div class="panel step"><b>2</b><h3>Send your app</h3><p>A link to your web app, or the installer file, plus a few screenshots.</p></div>
+    <div class="panel step"><b>3</b><h3>Scan and review</h3><p>It's virus-scanned, then reviewed. You'll see the result on this page.</p></div>
+  </div>
+
+  <div class="warn hidden" id="demo-note">Preview mode: nothing is sent anywhere. Sign-in, uploads and the virus scan are simulated in this browser so you can try the whole flow.</div>
+  <div class="panel hidden" id="closed"><h2>Submissions open soon</h2><p class="note">This feature isn't switched on yet. Check back soon!</p></div>
+
+  <!-- Sign in -->
+  <div class="panel hidden" id="signin">
+    <h2>Sign in</h2>
+    <form class="form" id="signin-form">
+      <label>Your email <span class="hint">Only used to sign you in and to tell you about your submission. Never shown on the site.</span>
+        <input type="text" inputmode="email" autocomplete="email" id="email" required></label>
+      <div><button class="btn" type="submit">Send me a sign-in link</button></div>
+      <p class="note" id="signin-note"></p>
+    </form>
+  </div>
+
+  <div id="member" class="hidden">
+    <div class="who"><span>Signed in as <b id="who"></b></span><span style="display:flex;gap:8px"><a class="btn secondary small hidden" id="review-link" href="review.html">Review queue</a><button class="btn secondary small" id="signout">Sign out</button></span></div>
+
+    <!-- My submissions -->
+    <div class="panel" id="mine-panel">
+      <h2>Your submissions</h2>
+      <div class="admin-list" id="mine"></div>
+    </div>
+
+    <!-- Form -->
+    <div class="panel">
+      <h2>Send a new app</h2>
+      <form class="form" id="sub-form" novalidate>
+        <div class="row2">
+          <label>App name <input type="text" name="name" maxlength="60" required></label>
+          <label>Category <select name="category"></select></label>
+        </div>
+        <label>Short summary <span class="hint">One line for the app card (up to 140 characters).</span>
+          <input type="text" name="summary" maxlength="140" required></label>
+        <label>Description <span class="hint">What it does, how to play or use it, and how to install it if it's a download.</span>
+          <textarea name="description" maxlength="4000"></textarea></label>
+        <div class="form" style="gap:6px"><span class="lbl">Platforms <span class="hint">Tick every one it runs on.</span></span>
+          <div class="checks" id="plat-checks"></div></div>
+
+        <label>How do people get it?
+          <select name="kind">
+            <option value="web">It's a web app with its own https address</option>
+            <option value="file">I'll upload the installer, zip or APK (up to 50 MB)</option>
+            <option value="link">I'll paste a download link (GitHub, itch.io, App Store…)</option>
+          </select></label>
+        <label data-for="web">Web app address <span class="hint">Must start with https://. It opens on this site inside a locked-down frame.</span>
+          <input type="url" name="web_url" placeholder="https://your-app.netlify.app/"></label>
+        <label data-for="file" class="hidden">Installer file <span class="hint">.exe, .msi, .zip or .apk, up to 50 MB.</span>
+          <input type="file" name="file" accept=".exe,.msi,.zip,.apk,.7z,.dmg,.appimage"></label>
+        <label data-for="link" class="hidden">Download link <span class="hint">Must start with https://.</span>
+          <input type="url" name="download_url" placeholder="https://…"></label>
+        <div class="row2">
+          <label>Icon <span class="hint">Square picture. Optional.</span><input type="file" name="icon" accept="image/*"></label>
+          <label>Screenshots <span class="hint">1 to 5 pictures.</span><input type="file" name="shots" accept="image/*" multiple></label>
+        </div>
+        <label>Version <span class="hint">Optional, like 1.0</span><input type="text" name="version" maxlength="20" style="max-width:200px"></label>
+
+        <h3 class="sub-h">About you</h3>
+        <div class="row2">
+          <label>Name to show as the creator <input type="text" name="creator_name" maxlength="40" required></label>
+          <label>Your website <span class="hint">Optional, https only.</span><input type="url" name="creator_link" placeholder="https://…"></label>
+        </div>
+        <div class="row2">
+          <label>Tips in crypto (optional) <select name="donate_coin"><option value="">No tip address</option></select></label>
+          <label>Your wallet address <span class="hint">Shown on your app's page with a QR code.</span><input type="text" name="donate_address" autocomplete="off" spellcheck="false"></label>
+        </div>
+
+        <label class="agree"><input type="checkbox" name="agreed_terms"> <span>I made this app (or have the right to share it), it's free, and I agree to the <a href="terms.html" target="_blank">submission rules</a>.</span></label>
+        <div><button class="btn" type="submit" id="send">Submit for review</button></div>
+        <p class="note" id="send-note"></p>
+      </form>
+    </div>
+  </div>
+</div>
+</main>
+<script>
+(async function () {
+  const { esc, renderChrome } = Shelf;
+  renderChrome("submit");
+  const $ = (s) => document.querySelector(s);
+  const show = (el, on = true) => $(el).classList.toggle("hidden", !on);
+  if (!Subs.on) { show("#closed"); return; }
+  if (Subs.demo) show("#demo-note");
+
+  const form = $("#sub-form");
+  form.category.innerHTML = SITE.categories.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join("");
+  $("#plat-checks").innerHTML = SITE.platforms.map(p => `<label><input type="checkbox" name="plat" value="${p.id}"> ${esc(p.label)}</label>`).join("");
+  form.donate_coin.innerHTML += SITE.wallets.map(w => `<option value="${w.symbol}">${esc(w.coin)} (${w.symbol})</option>`).join("");
+  const syncKind = () => form.querySelectorAll("[data-for]").forEach(l => l.classList.toggle("hidden", l.dataset.for !== form.kind.value));
+  form.kind.addEventListener("change", syncKind); syncKind();
+
+  // ---------- sign in ----------
+  async function refresh() {
+    const user = await Subs.getUser();
+    show("#signin", !user); show("#member", !!user);
+    if (user) { $("#who").textContent = user.email; drawMine(); Subs.isAdmin().then(a => show("#review-link", a)); }
+  }
+  $("#signin-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const note = $("#signin-note"); note.className = "note"; note.textContent = "Sending…";
+    try {
+      const r = await Subs.signIn($("#email").value);
+      if (r.emailSent) { note.className = "note ok"; note.textContent = "Check your email and tap the link to finish signing in. You can close this tab."; }
+      else refresh();
+    } catch (err) { note.className = "note err"; note.textContent = err.message; }
+  });
+  $("#signout").onclick = async () => { await Subs.signOut(); refresh(); };
+  Subs.onAuth(() => refresh());
+
+  // ---------- your submissions ----------
+  const scanCls = { clean: "ok", flagged: "bad", error: "bad" };
+  async function drawMine() {
+    let list = [];
+    try { list = await Subs.mine(); } catch (err) { $("#mine").innerHTML = `<p class="note err">${esc(err.message)}</p>`; return; }
+    show("#mine-panel", list.length > 0);
+    $("#mine").innerHTML = list.map(s => `
+      <div class="admin-item">
+        <div class="grow"><strong>${esc(s.name)}</strong><br>
+          <small>Sent ${new Date(s.created_at).toLocaleDateString()} · <span class="st st-${esc(s.status)}">${esc(Subs.STATUS_LABEL[s.status] || s.status)}</span>
+          · <span class="scan ${scanCls[s.scan_status] || ""}">${esc(Subs.SCAN_LABEL[s.scan_status] || s.scan_status)}</span></small>
+          ${s.review_note ? `<br><small>Note from the reviewer: ${esc(s.review_note)}</small>` : ""}
+        </div>
+        ${s.status === "approved" && s.published_app_id ? `<a class="btn secondary small" href="app.html?id=${encodeURIComponent(s.published_app_id)}">View</a>` : ""}
+        ${s.status === "pending" ? `<button class="btn danger small" data-withdraw="${esc(s.id)}">Withdraw</button>` : ""}
+      </div>`).join("");
+    // Kick off a scan for anything still waiting (e.g. if the tab was closed mid-scan).
+    list.filter(s => s.scan_status === "waiting").forEach(s => runScan(s.id));
+  }
+  $("#mine").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-withdraw]"); if (!b) return;
+    b.disabled = true; b.textContent = "Withdrawing…";
+    try { await Subs.withdraw(b.dataset.withdraw); } catch (err) { alert(err.message); }
+    drawMine();
+  });
+  const scanning = new Set();
+  async function runScan(id) {
+    if (scanning.has(id)) return; scanning.add(id);
+    try { await Subs.scan(id); } catch (err) { /* the admin page can re-run it */ }
+    scanning.delete(id); drawMine();
+  }
+
+  // ---------- send ----------
+  const https = (v) => /^https:\/\/[^\s]+\.[^\s]+/.test(v);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const note = $("#send-note"), btn = $("#send");
+    const fail = (m) => { note.className = "note err"; note.textContent = m; };
+    const v = (k) => (form[k].value || "").trim();
+    const platforms = [...form.querySelectorAll("[name=plat]:checked")].map(c => c.value);
+    const kind = form.kind.value, file = form.file.files[0], shots = [...form.shots.files].slice(0, 5), icon = form.icon.files[0];
+
+    if (v("name").length < 2) return fail("Give your app a name.");
+    if (v("summary").length < 5) return fail("Add a short summary.");
+    if (!platforms.length) return fail("Tick at least one platform.");
+    if (kind === "web" && !https(v("web_url"))) return fail("The web app address must start with https://");
+    if (kind === "file" && !file) return fail("Choose the installer file.");
+    if (kind === "file" && file.size > 50 * 1048576) return fail("That file is over 50 MB. Paste a download link instead.");
+    if (kind === "link" && !https(v("download_url"))) return fail("The download link must start with https://");
+    if (!shots.length) return fail("Add at least one screenshot.");
+    if (v("creator_name").length < 2) return fail("Add the name to show as the creator.");
+    if (v("creator_link") && !https(v("creator_link"))) return fail("Your website must start with https://");
+    if (!!v("donate_coin") !== !!v("donate_address")) return fail("For tips, pick a coin and paste your wallet address (or leave both empty).");
+    if (v("donate_address") && !/^[A-Za-z0-9]{20,120}$/.test(v("donate_address"))) return fail("That wallet address doesn't look right. Paste it without spaces.");
+    if (!form.agreed_terms.checked) return fail("Please agree to the submission rules.");
+
+    btn.disabled = true; note.className = "note"; note.textContent = "Uploading…";
+    try {
+      const row = {
+        name: v("name"), category: form.category.value, platforms, summary: v("summary"), description: v("description"),
+        kind: kind === "web" ? "web" : "download", web_url: kind === "web" ? v("web_url") : null,
+        download_url: kind === "link" ? v("download_url") : null, version: v("version") || null,
+        creator_name: v("creator_name"), creator_link: v("creator_link") || null,
+        donate_coin: v("donate_coin") || null, donate_address: v("donate_address") || null, agreed_terms: true,
+        file_path: null, file_name: null, file_size: null, icon_path: null, screenshot_paths: []
+      };
+      if (kind === "file") {
+        note.textContent = `Uploading ${file.name}…`;
+        row.file_path = await Subs.upload(file, file.name, "file");
+        row.file_name = file.name; row.file_size = file.size;
+      }
+      if (icon) row.icon_path = await Subs.upload(await Subs.shrinkImage(icon, 256), icon.name, "icon");
+      for (const s of shots) { note.textContent = `Uploading ${s.name}…`; row.screenshot_paths.push(await Subs.upload(await Subs.shrinkImage(s), s.name, "shot")); }
+      const sub = await Subs.create(row);
+      form.reset(); syncKind();
+      note.className = "note ok"; note.textContent = "Sent! The virus scan is running now. You'll see the review result above.";
+      await drawMine();
+      runScan(sub.id);
+      $("#mine-panel").scrollIntoView({ behavior: "smooth" });
+    } catch (err) { fail(err.message); }
+    btn.disabled = false;
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

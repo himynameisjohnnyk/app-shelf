@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Review queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+<script src="assets/site.js"></script>
+<script src="assets/github.js"></script>
+<script src="assets/vendor/supabase-2.119.0.js"></script>
+<script src="assets/subs.js"></script>
+</head>
+<body>
+<main>
+<div class="wrap" style="max-width:960px">
+  <section class="hero">
+    <h1>Review queue</h1>
+    <p>Apps other people sent in. Check the virus scan, try the app, then approve it (it goes live in about a minute) or send it back with a note.</p>
+  </section>
+  <div class="warn hidden" id="demo-note">Preview mode: approving adds the app to the catalog in this browser only. Nothing is published.</div>
+  <div class="panel hidden" id="closed"><h2>Submissions aren't switched on</h2><p class="note">Follow README "Turn on app submissions" first.</p></div>
+  <div class="panel hidden" id="need-signin"><h2>Sign in first</h2><p class="note">Open <a href="submit.html">Submit an app</a>, sign in with your admin email, then come back here.</p></div>
+  <div class="panel hidden" id="not-admin"><h2>Not an admin</h2><p class="note">This account isn't on the admin list. See the last step of supabase-submissions.sql.</p></div>
+  <div class="panel hidden" id="need-gh"><h2>Connect GitHub to publish</h2><p class="note">Approving saves the app to your site, which needs your GitHub token. Sign in once on the <a href="admin.html">Admin</a> page, then come back.</p></div>
+
+  <div id="queue-wrap" class="hidden">
+    <div class="tabs" id="tabs" style="margin-bottom:16px">
+      <button class="tab active" data-status="pending">Waiting</button>
+      <button class="tab" data-status="approved">Approved</button>
+      <button class="tab" data-status="rejected">Not approved</button>
+    </div>
+    <div id="queue"></div>
+    <div class="log hidden" id="log"></div>
+  </div>
+</div>
+</main>
+<script>
+(async function () {
+  const { esc, catLabel, renderChrome } = Shelf;
+  renderChrome("");
+  const $ = (s) => document.querySelector(s);
+  const show = (el, on = true) => $(el).classList.toggle("hidden", !on);
+  if (!Subs.on) return show("#closed");
+  if (Subs.demo) show("#demo-note");
+  if (!(await Subs.getUser())) return show("#need-signin");
+  if (!(await Subs.isAdmin())) return show("#not-admin");
+  const ghToken = GH.savedToken();
+  if (Subs.live) { if (!ghToken) show("#need-gh"); else GH.setToken(ghToken); }
+  show("#queue-wrap");
+
+  const logEl = $("#log");
+  const log = (line) => { logEl.classList.remove("hidden"); logEl.textContent += line + "\n"; logEl.scrollTop = 1e9; };
+  GH.onLog = log;
+  const platLabel = (id) => (SITE.platforms.find(p => p.id === id) || {}).label || id;
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "app";
+  const sizeStr = (b) => b > 1048576 ? `${Math.round(b / 1048576)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+  const safeLink = (u) => /^https:\/\//.test(u || "") ? u : "";
+
+  let status = "pending", subs = [];
+  $("#tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-status]"); if (!b) return;
+    status = b.dataset.status;
+    $("#tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === b));
+    draw();
+  });
+
+  const scanCls = { clean: "ok", nothing_to_scan: "ok", flagged: "bad", error: "bad" };
+  function scanHtml(s) {
+    const r = s.scan_report || {};
+    const items = (r.items || []).map(i => {
+      const st = i.stats || {};
+      const res = i.stats ? `${st.malicious || 0} engines say malicious, ${st.suspicious || 0} suspicious` : "still being checked";
+      const link = safeLink(i.link);
+      return `<li>${esc(i.what === "file" ? "File " + (i.name || "") : "Link " + (i.url || i.name || ""))}: ${esc(res)}${link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">full report</a>` : ""}</li>`;
+    }).join("");
+    return `<div class="scan-box ${scanCls[s.scan_status] || ""}"><b>${esc(Subs.SCAN_LABEL[s.scan_status] || s.scan_status)}</b>
+      ${items ? `<ul>${items}</ul>` : ""}${r.error ? `<p class="note err">${esc(r.error)}</p>` : ""}
+      ${s.status === "pending" && !["clean", "flagged"].includes(s.scan_status) ? `<button class="btn secondary small" data-scan="${esc(s.id)}">Run scan again</button>` : ""}</div>`;
+  }
+
+  async function draw() {
+    $("#queue").innerHTML = `<p class="note">Loading…</p>`;
+    try { subs = await Subs.queue(status); } catch (err) { $("#queue").innerHTML = `<p class="note err">${esc(err.message)}</p>`; return; }
+    if (!subs.length) { $("#queue").innerHTML = `<p class="empty">Nothing here.</p>`; return; }
+    const cards = await Promise.all(subs.map(async (s) => {
+      const shots = (await Promise.all((s.screenshot_paths || []).map(p => Subs.fileUrl(p)))).filter(Boolean);
+      const icon = s.icon_path ? await Subs.fileUrl(s.icon_path) : "";
+      const fileLink = s.file_path && Subs.live ? await Subs.fileUrl(s.file_path) : "";
+      const web = safeLink(s.web_url), dl = safeLink(s.download_url), site = safeLink(s.creator_link);
+      return `<div class="panel review" data-id="${esc(s.id)}">
+        <div class="detail-head" style="margin-bottom:12px">
+          ${icon ? `<img class="icon" src="${esc(icon)}" alt="">` : Shelf.iconHtml({ name: s.name })}
+          <div style="flex:1;min-width:220px">
+            <h2 style="font-size:20px;margin:0 0 4px">${esc(s.name)}</h2>
+            <div class="meta"><span class="pill">${esc(catLabel(s.category))}</span>${(s.platforms || []).map(p => `<span class="pill plat-${esc(p)}">${esc(platLabel(p))}</span>`).join("")}</div>
+            <p class="note">Sent ${new Date(s.created_at).toLocaleString()} by <b>${esc(s.creator_name)}</b>${s.user_email ? ` (${esc(s.user_email)})` : ""}${site ? ` · <a href="${esc(site)}" target="_blank" rel="noopener">website</a>` : ""}</p>
+          </div>
+        </div>
+        <p><b>${esc(s.summary)}</b></p>
+        ${s.description ? `<div class="desc" style="margin-bottom:12px">${esc(s.description)}</div>` : ""}
+        ${shots.length ? `<div class="shots">${shots.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt=""></a>`).join("")}</div>` : ""}
+        <dl class="facts" style="margin-bottom:12px">
+          ${web ? `<dt>Web app</dt><dd><a href="${esc(web)}" target="_blank" rel="noopener noreferrer">${esc(web)}</a></dd>` : ""}
+          ${dl ? `<dt>Download link</dt><dd><a href="${esc(dl)}" target="_blank" rel="noopener noreferrer">${esc(dl)}</a></dd>` : ""}
+          ${s.file_name ? `<dt>Uploaded file</dt><dd>${fileLink ? `<a href="${esc(fileLink)}" rel="noopener">${esc(s.file_name)}</a>` : esc(s.file_name)} (${sizeStr(s.file_size || 0)})</dd>` : ""}
+          ${s.version ? `<dt>Version</dt><dd>${esc(s.version)}</dd>` : ""}
+          ${s.donate_address ? `<dt>Tips</dt><dd>${esc(s.donate_coin)} <span class="addr" style="display:inline-block;margin:0">${esc(s.donate_address)}</span></dd>` : ""}
+        </dl>
+        ${scanHtml(s)}
+        ${s.review_note ? `<p class="note">Your note: ${esc(s.review_note)}</p>` : ""}
+        ${s.status === "approved" && s.published_app_id ? `<a class="btn secondary small" href="app.html?id=${encodeURIComponent(s.published_app_id)}" target="_blank">View on the site</a>` : ""}
+        ${s.status === "pending" ? `
+          <div class="form" style="margin-top:14px">
+            <label>Note to the creator <span class="hint">Optional when approving. Say why when you don't approve.</span><input type="text" data-note maxlength="300"></label>
+            ${scanCls[s.scan_status] !== "ok" ? `<label class="agree"><input type="checkbox" data-anyway> <span>The scan isn't clean. I checked the report and want to approve it anyway.</span></label>` : ""}
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn" data-approve>Approve and publish</button>
+              <button class="btn danger" data-reject>Don't approve</button>
+            </div>
+            <p class="note" data-msg></p>
+          </div>` : ""}
+      </div>`;
+    }));
+    $("#queue").innerHTML = cards.join("");
+  }
+
+  // Turn a submission into a catalog entry and save it.
+  async function publish(s, note) {
+    const imgBlob = async (path) => { const u = await Subs.fileUrl(path); if (!u) return null; return (await fetch(u)).blob(); };
+    if (Subs.demo) {
+      const id = "community-" + slug(s.name);
+      const icon = s.icon_path ? await Subs.fileUrl(s.icon_path) : "";
+      const shots = (await Promise.all((s.screenshot_paths || []).map(p => Subs.fileUrl(p)))).filter(Boolean);
+      Subs.demoPublish(entry(s, id, icon, shots, s.web_url || "", s.download_url || "", s.file_name ? "" : ""));
+      return id;
+    }
+    if (!ghToken) throw new Error("Connect GitHub on the Admin page first.");
+    const apps = await GH.loadAppsFromRepo();
+    let id = slug(s.name), base = id, n = 2; while (apps.some(a => a.id === id)) id = `${base}-${n++}`;
+    const files = [], stamp = Date.now().toString(36);
+    let icon = "", shots = [];
+    if (s.icon_path) { const b = await imgBlob(s.icon_path); if (b) { icon = `assets/apps/${id}/icon-${stamp}.jpg`; files.push({ path: icon, b64: await GH.fileToB64(b) }); } }
+    let i = 1;
+    for (const p of s.screenshot_paths || []) { const b = await imgBlob(p); if (b) { const path = `assets/apps/${id}/shot-${stamp}-${i++}.jpg`; files.push({ path, b64: await GH.fileToB64(b) }); shots.push(path); } }
+    let dlUrl = s.download_url || "", size = "";
+    if (s.file_path) {
+      log(`Copying ${s.file_name} to your GitHub Releases…`);
+      const blob = await Subs.download(s.file_path);
+      dlUrl = await GH.uploadToRelease(new File([blob], s.file_name || "download.bin", { type: blob.type }), id, s.version || "1.0");
+      size = sizeStr(s.file_size || blob.size);
+    }
+    const app = entry(s, id, icon, shots, s.web_url || "", dlUrl, size);
+    apps.push(app);
+    files.push({ path: "data/apps.json", b64: GH.utf8ToB64(JSON.stringify(apps, null, 2) + "\n") });
+    await GH.commit(files, `Add community app ${s.name} by ${s.creator_name}`);
+    return id;
+  }
+  function entry(s, id, icon, shots, webUrl, dlUrl, size) {
+    const web = s.kind === "web";
+    return {
+      id, name: s.name, category: s.category, type: web ? "web" : "download", platforms: s.platforms,
+      summary: s.summary, description: s.description || "", icon, screenshots: shots,
+      url: web ? webUrl : "", downloads: web ? [] : [{ label: "Download", url: dlUrl, size: size || "" }],
+      platform: "", version: s.version || "1.0", updated: new Date().toISOString().slice(0, 10),
+      community: true, sandboxed: true,
+      creator: { name: s.creator_name, link: s.creator_link || "", donate: s.donate_address ? { coin: s.donate_coin, address: s.donate_address } : null }
+    };
+  }
+
+  $("#queue").addEventListener("click", async (e) => {
+    const card = e.target.closest(".review"); if (!card) return;
+    const s = subs.find(x => x.id === card.dataset.id); if (!s) return;
+    const msg = card.querySelector("[data-msg]"), note = (card.querySelector("[data-note]") || {}).value?.trim() || null;
+    const say = (t, cls = "") => { if (msg) { msg.className = "note " + cls; msg.textContent = t; } };
+    if (e.target.closest("[data-scan]")) {
+      e.target.disabled = true; e.target.textContent = "Scanning… (up to a minute or two)";
+      try { await Subs.scan(s.id); } catch (err) { alert(err.message); }
+      return draw();
+    }
+    if (e.target.closest("[data-reject]")) {
+      if (!note) return say("Add a short note saying why, so the creator knows what to fix.", "err");
+      try { await Subs.review(s.id, { status: "rejected", review_note: note }); draw(); } catch (err) { say(err.message, "err"); }
+    }
+    if (e.target.closest("[data-approve]")) {
+      const anyway = card.querySelector("[data-anyway]");
+      if (anyway && !anyway.checked) return say("The virus scan isn't clean yet. Run it again, or tick the box if you've checked the report.", "err");
+      const btn = e.target; btn.disabled = true; btn.textContent = "Publishing…"; logEl.textContent = "";
+      try {
+        const id = await publish(s, note);
+        await Subs.review(s.id, { status: "approved", review_note: note, published_app_id: id });
+        log(`Done! ${s.name} is live (in about a minute on the real site).`);
+        draw();
+      } catch (err) { say(err.message, "err"); btn.disabled = false; btn.textContent = "Approve and publish"; }
+    }
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>

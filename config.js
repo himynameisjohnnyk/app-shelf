@@ -20,6 +20,9 @@ window.SITE = {
     url: "",      // e.g. "https://abcdxyz.supabase.co"
     anonKey: ""   // the long "anon public" key
   },
+  // "Submit your own app" uses the same Supabase project, plus a virus-scan function.
+  // See README.md, "Turn on app submissions".
+  scanFunction: "scan-submission",
 
   // Your crypto wallet addresses. Paste each address between the quotes.
   // A coin with an empty address is hidden from the Donate page.

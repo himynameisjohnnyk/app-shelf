@@ -73,3 +73,24 @@ Note: Supabase pauses free projects after 7 days with no visitors. If ratings st
 ## Change the site name
 
 Edit `name:` and `tagline:` in `config.js`. If you rename the repo, also update `repo:` in `config.js`.
+
+
+## Turn on app submissions ("Submit your own app")
+
+Other people can send in their apps from the **Submit** page. Each one is virus-scanned and waits in your **Review queue** until you approve it. It uses the same free Supabase project as the star ratings, so set those up first.
+
+1. **Database.** Supabase → SQL Editor → paste all of `supabase-submissions.sql` → Run.
+2. **Email sign-in.** Supabase → Authentication → URL Configuration: set **Site URL** to your site's address (for example `https://himynameisjohnnyk.github.io/app-shelf/`) and add `https://himynameisjohnnyk.github.io/app-shelf/submit.html` under **Redirect URLs**. Email sign-in links are on by default. Supabase's built-in email only sends a few emails an hour, which is fine to start.
+3. **Make yourself the admin.** Open your site's Submit page and sign in with your email. Then in the SQL Editor run the last two lines of `supabase-submissions.sql` with your email filled in.
+4. **Virus scan.**
+   - Make a free account at virustotal.com, then open your profile → **API key** and copy it.
+   - Supabase → Edge Functions → **Secrets**: add `VT_API_KEY` with that key.
+   - Supabase → Edge Functions → **Deploy a new function** → **Via Editor**, name it `scan-submission`, paste in `supabase/functions/scan-submission/index.ts`, and deploy.
+   - The free VirusTotal key allows 500 checks a day and 4 a minute, plenty for a small site.
+5. **Review.** Sign in on the Admin page with your GitHub token once (approving saves the app to your site), then open **Admin → Review queue**. For each app: check the scan, try it, then **Approve and publish** or **Don't approve** with a note. The creator sees your decision on their Submit page.
+
+Good to know:
+- Uploaded files can be up to 50 MB (Supabase free plan). Bigger apps paste a download link instead, and that link is scanned too.
+- When you approve an uploaded installer, it's copied to your GitHub Releases, like your own apps.
+- Community web apps stay on the creator's own https site and open inside a locked-down frame, so they can't touch your site.
+- To take a community app down later, remove it on the Admin page.
