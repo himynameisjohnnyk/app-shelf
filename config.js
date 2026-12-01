@@ -28,7 +28,7 @@ window.SITE = {
   // A coin with an empty address is hidden from the Donate page.
   wallets: [
     { coin: "Bitcoin",  symbol: "BTC",  scheme: "bitcoin",  address: "" },
-    { coin: "Ethereum", symbol: "ETH",  scheme: "ethereum", address: "" },
+    { coin: "Ethereum", symbol: "ETH",  scheme: "ethereum", address: "0x1943f0eC8746617A88A82e3FEBF697A6ECb4f03e" },
     { coin: "Solana",   symbol: "SOL",  scheme: "solana",   address: "" },
     { coin: "Algorand", symbol: "ALGO", scheme: "algorand", address: "7MXZ7XBR6NFAVIJMKMOCSMUXB4W6WGLCZXNOF6BKEYICUJMBOIAUQRYQM4" }
   ],
