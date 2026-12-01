@@ -71,7 +71,12 @@
 
   // ---------- Ratings (Supabase) ----------
   const ratingsOn = () => !!S.demoRatings || !!(S.supabase && S.supabase.url && S.supabase.anonKey);
-  const sbHeaders = () => ({ apikey: S.supabase.anonKey, Authorization: "Bearer " + S.supabase.anonKey, "Content-Type": "application/json" });
+  // New-style "sb_publishable_…" keys go only in the apikey header; old "anon" JWT keys also go in Authorization.
+  const sbHeaders = () => {
+    const k = S.supabase.anonKey, h = { apikey: k, "Content-Type": "application/json" };
+    if (!/^sb_/.test(k)) h.Authorization = "Bearer " + k;
+    return h;
+  };
 
   function clientId() {
     let id = null;
