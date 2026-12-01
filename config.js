@@ -30,7 +30,7 @@ window.SITE = {
     { coin: "Bitcoin",  symbol: "BTC",  scheme: "bitcoin",  address: "" },
     { coin: "Ethereum", symbol: "ETH",  scheme: "ethereum", address: "" },
     { coin: "Solana",   symbol: "SOL",  scheme: "solana",   address: "" },
-    { coin: "Algorand", symbol: "ALGO", scheme: "algorand", address: "" }
+    { coin: "Algorand", symbol: "ALGO", scheme: "algorand", address: "7MXZ7XBR6NFAVIJMKMOCSMUXB4W6WGLCZXNOF6BKEYICUJMBOIAUQRYQM4" }
   ],
 
   // Platform filters. Each app can be tagged with one or more.
