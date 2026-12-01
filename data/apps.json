@@ -149,8 +149,10 @@
     ],
     "summary": "A 3D cube that lives on your desktop and holds your file and folder shortcuts.",
     "description": "A persistent 3D cube on your Windows desktop for organizing file and folder shortcuts. Grab it and spin it to find what you need. Your shortcuts are saved and are still there when you reopen the app.\n\nHow to run it\n1. Download the zip.\n2. Right-click it > Extract All, and pick a folder to keep it in.\n3. Open that folder and double-click \"Cube Companion.exe\".\n4. If Windows says \"Windows protected your PC\", click More info > Run anyway. (It was made at home, so it isn't signed.)\n\nNothing else needs installing. To remove it, delete the folder.",
-    "icon": "",
-    "screenshots": [],
+    "icon": "assets/apps/cube-companion/icon.png",
+    "screenshots": [
+      "assets/apps/cube-companion/app.jpg"
+    ],
     "url": "",
     "downloads": [
       {
