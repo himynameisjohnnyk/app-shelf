@@ -115,6 +115,7 @@
         ${s.status === "approved" && s.published_app_id ? `<a class="btn secondary small" href="app.html?id=${encodeURIComponent(s.published_app_id)}" target="_blank">View on the site</a>` : ""}
         ${s.status === "pending" ? `
           <div class="form" style="margin-top:14px">
+            <label>Icon <span class="hint">${s.icon_path ? "Optional: pick a picture to replace the creator's icon." : "No icon was sent. Pick a square picture, or leave empty to use a square crop of the first screenshot."}</span><input type="file" data-icon accept="image/*"></label>
             <label>Note to the creator <span class="hint">Optional when approving. Say why when you don't approve.</span><input type="text" data-note maxlength="300"></label>
             ${scanCls[s.scan_status] !== "ok" ? `<label class="agree"><input type="checkbox" data-anyway> <span>The scan isn't clean. I checked the report and want to approve it anyway.</span></label>` : ""}
             <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -128,8 +129,22 @@
     $("#queue").innerHTML = cards.join("");
   }
 
+  // Make a 256×256 square icon from any picture (centre crop).
+  const squareIcon = (blob) => new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), c = document.createElement("canvas");
+      c.width = c.height = 256;
+      c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+      URL.revokeObjectURL(img.src);
+      c.toBlob(b => b ? ok(b) : bad(new Error("Couldn't read that picture")), "image/jpeg", 0.9);
+    };
+    img.onerror = () => bad(new Error("That icon isn't a picture we can read"));
+    img.src = URL.createObjectURL(blob);
+  });
+
   // Turn a submission into a catalog entry and save it.
-  async function publish(s, note) {
+  async function publish(s, note, iconFile) {
     const imgBlob = async (path) => { const u = await Subs.fileUrl(path); if (!u) return null; return (await fetch(u)).blob(); };
     if (Subs.demo) {
       const id = "community-" + slug(s.name);
@@ -143,7 +158,9 @@
     let id = slug(s.name), base = id, n = 2; while (apps.some(a => a.id === id)) id = `${base}-${n++}`;
     const files = [], stamp = Date.now().toString(36);
     let icon = "", shots = [];
-    if (s.icon_path) { const b = await imgBlob(s.icon_path); if (b) { icon = `assets/apps/${id}/icon-${stamp}.jpg`; files.push({ path: icon, b64: await GH.fileToB64(b) }); } }
+    // Icon: the one you pick here, else the creator's, else a square crop of the first screenshot.
+    let iconBlob = iconFile || (s.icon_path ? await imgBlob(s.icon_path) : null) || (s.screenshot_paths?.[0] ? await imgBlob(s.screenshot_paths[0]) : null);
+    if (iconBlob) { iconBlob = await squareIcon(iconBlob); icon = `assets/apps/${id}/icon-${stamp}.jpg`; files.push({ path: icon, b64: await GH.fileToB64(iconBlob) }); }
     let i = 1;
     for (const p of s.screenshot_paths || []) { const b = await imgBlob(p); if (b) { const path = `assets/apps/${id}/shot-${stamp}-${i++}.jpg`; files.push({ path, b64: await GH.fileToB64(b) }); shots.push(path); } }
     let dlUrl = s.download_url || "", size = "";
@@ -192,7 +209,7 @@
       if (anyway && !anyway.checked) return say("The virus scan isn't clean yet. Run it again, or tick the box if you've checked the report.", "err");
       const btn = e.target; btn.disabled = true; btn.textContent = "Publishing…"; logEl.textContent = "";
       try {
-        const id = await publish(s, note);
+        const id = await publish(s, note, card.querySelector("[data-icon]")?.files[0] || null);
         await Subs.review(s.id, { status: "approved", review_note: note, published_app_id: id });
         log(`Done! ${s.name} is live (in about a minute on the real site).`);
         draw();

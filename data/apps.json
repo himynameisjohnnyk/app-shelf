@@ -201,7 +201,7 @@
     ],
     "summary": "Christmas Cube: a cozy Christmas village for your Windows desktop",
     "description": "Christmas Cube is a 3D glass cube that floats on your desktop. Inside is a snowy little Christmas village that's always moving. Snow falls and piles up, chimneys puff smoke, and a toy train circles the big lit-up tree in the town square. Santa's sleigh flies overhead with Rudolph leading the way, and every so often Santa drops presents into the village.\n\nIt's useful too. Drag your apps and files onto any side of the cube to keep your desktop tidy, then click them to open.\n\nFeatures\n\nAnimated Christmas village with twinkling lights, a toy train and a glowing tree\nSnow that comes and goes like real weather and builds up on the ground\nSanta's sleigh, which you can drag out to fly around your desktop\nHolds your apps and files on all four sides\nSpin it, move it and resize it, with 8 color themes and different glass styles\nMusic-box Christmas music with a volume slider\n\nRequirements: Windows 10 or 11 and Python 3 (free from python.org).\n\nHow to install: Download the zip, right-click it and choose Extract All, then double-click Start Christmas Cube.cmd. The first start takes a few minutes to set up. If Windows shows a blue warning box, click More info → Run anyway.",
-    "icon": "",
+    "icon": "assets/apps/christmas-cube/icon.jpg",
     "screenshots": [
       "assets/apps/christmas-cube/shot-mx6nwnsk-1.jpg"
     ],
