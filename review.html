@@ -148,9 +148,11 @@
     for (const p of s.screenshot_paths || []) { const b = await imgBlob(p); if (b) { const path = `assets/apps/${id}/shot-${stamp}-${i++}.jpg`; files.push({ path, b64: await GH.fileToB64(b) }); shots.push(path); } }
     let dlUrl = s.download_url || "", size = "";
     if (s.file_path) {
-      log(`Copying ${s.file_name} to your GitHub Releases…`);
+      // Saved into the site's own files (browsers can't upload to GitHub Releases).
+      log(`Copying ${s.file_name} to your site…`);
       const blob = await Subs.download(s.file_path);
-      dlUrl = await GH.uploadToRelease(new File([blob], s.file_name || "download.bin", { type: blob.type }), id, s.version || "1.0");
+      dlUrl = `downloads/${id}/${(s.file_name || "download.bin").replace(/[^\w.-]+/g, "_")}`;
+      files.push({ path: dlUrl, b64: await GH.fileToB64(blob) });
       size = sizeStr(s.file_size || blob.size);
     }
     const app = entry(s, id, icon, shots, s.web_url || "", dlUrl, size);

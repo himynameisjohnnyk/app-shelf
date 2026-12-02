@@ -83,7 +83,7 @@
         </div>
 
         <div id="dl-fields" class="form hidden">
-          <label>Upload the installer or zip <span class="hint">Up to 2 GB: a Windows installer or zip, or an Android .apk. Leave empty to keep the current one. iPhone apps can't be installed from a file, so paste the App Store or TestFlight link instead.</span>
+          <label>Upload the installer or zip <span class="hint">Up to 90 MB (bigger files: put them in a GitHub Release and paste the link): a Windows installer or zip, or an Android .apk. Leave empty to keep the current one. iPhone apps can't be installed from a file, so paste the App Store or TestFlight link instead.</span>
             <input type="file" name="dlfile"></label>
           <div class="row2">
             <label>Button text <input type="text" name="dllabel" placeholder="Windows (zip)"></label>
@@ -230,10 +230,11 @@
         const f = form.dlfile.files[0];
         let url = form.dlurl.value.trim(), size = (prev.downloads?.[0] || {}).size || "";
         if (f) {
-          try { url = await uploadToRelease(f, id, app.version); size = sizeStr(f.size); }
-          catch (err) {
-            throw new Error(`Upload of the download failed (${err.message}). You can upload it on GitHub instead: open your repo → Releases → "Draft a new release", attach the file, publish, then copy the file's link into "paste a download link".`);
-          }
+          // Browsers can't upload to GitHub Releases, so files up to 90 MB are saved with the site.
+          if (f.size > 90 * 1048576) throw new Error(`${f.name} is ${sizeStr(f.size)}, too big to save with the site (90 MB max). Upload it on GitHub instead: open your repo → Releases → "Draft a new release", attach the file, publish, then copy the file's link into "paste a download link".`);
+          url = `downloads/${id}/${f.name.replace(/[^\w.-]+/g, "_")}`;
+          files.push({ path: url, b64: await fileToB64(f) });
+          size = sizeStr(f.size);
         }
         if (!url) throw new Error("Choose the file to upload or paste a download link.");
         app.downloads = [{ label: form.dllabel.value.trim() || "Download", url, size }];
