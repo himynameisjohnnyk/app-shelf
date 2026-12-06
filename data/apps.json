@@ -233,7 +233,7 @@
       "desktop"
     ],
     "summary": "A 24/7 Kraken trading bot for Windows with 5 strategies, risk controls, AI trade checks and a clean dashboard. Starts in paper mode.",
-    "description": "Kraken Trader runs on your Windows PC and trades crypto on Kraken around the clock, so you don't have to watch the charts.\n\nWhat it does:\n- Five built-in strategies: Range, Trend, Breakout, Fast breakout (4-hour) and Smart DCA. You can run more than one per coin.\n- Risk controls: trailing stops, a set risk per trade, a 3% daily loss limit, and one slider that moves your risk from very low to very high.\n- A news filter that blocks buys when headlines turn negative, plus optional Claude AI go/no-go checks on trades.\n- A daily scan of the top 200 coins with suggested picks, a market confidence score, and wallet activity for major coins.\n- A dashboard in your browser with charts, news, phone alerts through ntfy, and a FIFO tax log.\n\nHow to install:\n1. Install Python 3.11 or newer from python.org (tick \"Add Python to PATH\").\n2. Unzip the download and run Setup.bat once.\n3. Run Start Kraken Bot. The dashboard opens at http://127.0.0.1:8765.\n4. Press Guide and follow the steps. The bot starts in paper mode, which uses no real money.\n5. When you're ready, create a Kraken API key with trade permission only, never withdrawal, and switch to live.\n\nCrypto trading is risky and past results don't guarantee future ones. Only trade money you can afford to lose. This isn't financial advice.",
+    "description": "Kraken Trader runs on your Windows PC and trades crypto on Kraken around the clock, so you don't have to watch the charts.\n\nWhat it does:\n- Five built-in strategies: Range, Trend, Breakout, Fast breakout (4-hour) and Smart DCA. You can run more than one per coin.\n- Risk controls: trailing stops, a set risk per trade, a 3% daily loss limit, and one slider that moves your risk from very low to very high.\n- A news filter that blocks buys when headlines turn negative, plus optional Claude AI go/no-go checks on trades.\n- A daily scan of the top 200 coins with suggested picks, a market confidence score, and wallet activity for major coins.\n- A dashboard in your browser with charts, news, phone alerts through ntfy, and a FIFO tax log.\n\nHow to install:\n1. Install Python 3.11 or newer from python.org (tick \"Add Python to PATH\").\n2. Unzip the download and run Setup.bat once.\n3. Run Start Kraken Bot. The dashboard opens at http://127.0.0.1:8765.\n4. Press Guide and follow the steps. The bot starts in paper mode, which uses no real money.\n5. When you're ready, create a Kraken API key with trade permission only, never withdrawal, and switch to live.\n\nNew in 1.1: add your Anthropic API key right in the dashboard (Settings, Claude AI, then Save & test key). It's checked and saved on your PC only.\n\nCrypto trading is risky and past results don't guarantee future ones. Only trade money you can afford to lose. This isn't financial advice.",
     "icon": "assets/apps/kraken-trading-bot/icon-mxb3xxr8.jpg",
     "screenshots": [
       "assets/apps/kraken-trading-bot/shot-mxb3xxr8-1.jpg",
@@ -245,13 +245,13 @@
     "url": "",
     "downloads": [
       {
-        "label": "Download",
+        "label": "Windows (zip)",
         "url": "downloads/kraken-trading-bot/kraken-trader-app.zip",
-        "size": "295 KB"
+        "size": "317 KB"
       }
     ],
-    "platform": "",
-    "version": "1.0",
+    "platform": "Windows 10/11 (needs Python 3.11 or newer)",
+    "version": "1.1",
     "updated": "2026-12-06",
     "community": true,
     "sandboxed": true,
