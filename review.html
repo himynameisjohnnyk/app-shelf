@@ -95,11 +95,14 @@
         <div class="detail-head" style="margin-bottom:12px">
           ${icon ? `<img class="icon" src="${esc(icon)}" alt="">` : Shelf.iconHtml({ name: s.name })}
           <div style="flex:1;min-width:220px">
-            <h2 style="font-size:20px;margin:0 0 4px">${esc(s.name)}</h2>
+            <h2 style="font-size:20px;margin:0 0 4px">${esc(s.name)}${s.update_of ? ` <span class="pill">Update to ${esc(s.version || "")}</span>` : ""}</h2>
             <div class="meta"><span class="pill">${esc(catLabel(s.category))}</span>${(s.platforms || []).map(p => `<span class="pill plat-${esc(p)}">${esc(platLabel(p))}</span>`).join("")}</div>
             <p class="note">Sent ${new Date(s.created_at).toLocaleString()} by <b>${esc(s.creator_name)}</b>${s.user_email ? ` (${esc(s.user_email)})` : ""}${site ? ` · <a href="${esc(site)}" target="_blank" rel="noopener">website</a>` : ""}</p>
           </div>
         </div>
+        ${s.update_of ? `<div class="scan-box" style="margin-bottom:12px"><b>Update for an app that's already live</b> (<a href="app.html?id=${encodeURIComponent(s.update_of)}" target="_blank">current page</a>). Approving replaces its download${(s.screenshot_paths || []).length ? ", screenshots" : ""}${s.icon_path ? ", icon" : ""} and text, and keeps its ratings and play counts.
+          ${s.kind === "download" && !s.file_path && !s.download_url ? "<br>No new file: the current download stays." : ""}
+          <p style="margin:8px 0 0"><b>What's new:</b></p><div class="desc">${esc(s.release_notes || "")}</div></div>` : ""}
         <p><b>${esc(s.summary)}</b></p>
         ${s.description ? `<div class="desc" style="margin-bottom:12px">${esc(s.description)}</div>` : ""}
         ${shots.length ? `<div class="shots">${shots.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt=""></a>`).join("")}</div>` : ""}
@@ -115,7 +118,7 @@
         ${s.status === "approved" && s.published_app_id ? `<a class="btn secondary small" href="app.html?id=${encodeURIComponent(s.published_app_id)}" target="_blank">View on the site</a>` : ""}
         ${s.status === "pending" ? `
           <div class="form" style="margin-top:14px">
-            <label>Icon <span class="hint">${s.icon_path ? "Optional: pick a picture to replace the creator's icon." : "No icon was sent. Pick a square picture, or leave empty to use a square crop of the first screenshot."}</span><input type="file" data-icon accept="image/*"></label>
+            <label>Icon <span class="hint">${s.update_of ? (s.icon_path ? "Optional: pick a picture to replace the creator's new icon." : "Optional. Leave empty to keep the app's current icon.") : s.icon_path ? "Optional: pick a picture to replace the creator's icon." : "No icon was sent. Pick a square picture, or leave empty to use a square crop of the first screenshot."}</span><input type="file" data-icon accept="image/*"></label>
             <label>Note to the creator <span class="hint">Optional when approving. Say why when you don't approve.</span><input type="text" data-note maxlength="300"></label>
             ${scanCls[s.scan_status] !== "ok" ? `<label class="agree"><input type="checkbox" data-anyway> <span>The scan isn't clean. I checked the report and want to approve it anyway.</span></label>` : ""}
             <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -178,6 +181,53 @@
     await GH.commit(files, `Add community app ${s.name} by ${s.creator_name}`);
     return id;
   }
+  // Apply an approved update to the app that's already on the site. Same id, so ratings and counts stay.
+  async function publishUpdate(s, iconFile) {
+    const imgBlob = async (path) => { const u = await Subs.fileUrl(path); if (!u) return null; return (await fetch(u)).blob(); };
+    const today = new Date().toISOString().slice(0, 10);
+    const change = (a) => {
+      a.summary = s.summary; a.description = s.description || "";
+      a.version = s.version || a.version; a.updated = today;
+      a.changelog = [{ version: s.version || "", date: today, notes: s.release_notes || "" }, ...(a.changelog || [])].slice(0, 20);
+      if (s.kind === "web" && s.web_url) a.url = s.web_url;
+    };
+    if (Subs.demo) {
+      const a = (await Shelf.loadApps()).find(x => x.id === s.update_of);
+      if (!a) throw new Error("That app isn't on the site anymore.");
+      change(a); if (s.download_url) a.downloads = [{ label: "Download", url: s.download_url, size: "" }];
+      Subs.demoPublish(a); return a.id;
+    }
+    if (!ghToken) throw new Error("Connect GitHub on the Admin page first.");
+    const apps = await GH.loadAppsFromRepo();
+    const a = apps.find(x => x.id === s.update_of);
+    if (!a) throw new Error("That app isn't on the site anymore, so there's nothing to update.");
+    const id = a.id, files = [], stamp = Date.now().toString(36);
+    change(a);
+    let iconBlob = iconFile || (s.icon_path ? await imgBlob(s.icon_path) : null);
+    if (iconBlob) { iconBlob = await squareIcon(iconBlob); a.icon = `assets/apps/${id}/icon-${stamp}.jpg`; files.push({ path: a.icon, b64: await GH.fileToB64(iconBlob) }); }
+    if ((s.screenshot_paths || []).length) {
+      const shots = []; let i = 1;
+      for (const p of s.screenshot_paths) { const b = await imgBlob(p); if (b) { const path = `assets/apps/${id}/shot-${stamp}-${i++}.jpg`; files.push({ path, b64: await GH.fileToB64(b) }); shots.push(path); } }
+      if (shots.length) a.screenshots = shots;
+    }
+    const old = (a.downloads || [])[0] || {};
+    if (s.file_path) {
+      log(`Copying ${s.file_name} to your site…`);
+      const blob = await Subs.download(s.file_path);
+      const url = `downloads/${id}/${(s.file_name || "download.bin").replace(/[^\w.-]+/g, "_")}`;
+      files.push({ path: url, b64: await GH.fileToB64(blob) });
+      // Remove the old file from the site if it was saved here under a different name.
+      if (old.url && old.url !== url && old.url.startsWith(`downloads/${id}/`)) files.push({ path: old.url, remove: true });
+      a.downloads = [{ label: old.label || "Download", url, size: sizeStr(s.file_size || blob.size) }];
+    } else if (s.download_url) {
+      if (old.url && old.url.startsWith(`downloads/${id}/`)) files.push({ path: old.url, remove: true });
+      a.downloads = [{ label: old.label || "Download", url: s.download_url, size: "" }];
+    }
+    files.push({ path: "data/apps.json", b64: GH.utf8ToB64(JSON.stringify(apps, null, 2) + "\n") });
+    await GH.commit(files, `Update ${a.name} to ${s.version} by ${s.creator_name}`);
+    return id;
+  }
+
   function entry(s, id, icon, shots, webUrl, dlUrl, size) {
     const web = s.kind === "web";
     return {
@@ -209,7 +259,8 @@
       if (anyway && !anyway.checked) return say("The virus scan isn't clean yet. Run it again, or tick the box if you've checked the report.", "err");
       const btn = e.target; btn.disabled = true; btn.textContent = "Publishing…"; logEl.textContent = "";
       try {
-        const id = await publish(s, note, card.querySelector("[data-icon]")?.files[0] || null);
+        const iconFile = card.querySelector("[data-icon]")?.files[0] || null;
+        const id = s.update_of ? await publishUpdate(s, iconFile) : await publish(s, note, iconFile);
         await Subs.review(s.id, { status: "approved", review_note: note, published_app_id: id });
         log(`Done! ${s.name} is live (in about a minute on the real site).`);
         draw();

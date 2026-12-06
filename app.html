@@ -74,6 +74,8 @@
       <div>
         ${shots}
         <div class="panel"><h2>About</h2><div class="desc">${esc(app.description || app.summary)}</div></div>
+        ${(app.changelog || []).length ? `<div class="panel"><h2>What's new</h2>${app.changelog.slice(0, 5).map(c => `
+          <div class="change"><b>Version ${esc(c.version || "")}</b>${c.date ? ` <small>${esc(c.date)}</small>` : ""}<div class="desc">${esc(c.notes || "")}</div></div>`).join("")}</div>` : ""}
       </div>
       <aside>
         <div class="panel">

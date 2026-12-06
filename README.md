@@ -91,9 +91,19 @@ Other people can send in their apps from the **Submit** page. Each one is virus-
 
 Good to know:
 - Uploaded files can be up to 50 MB (Supabase free plan). Bigger apps paste a download link instead, and that link is scanned too.
-- When you approve an uploaded installer, it's copied to your GitHub Releases, like your own apps.
+- When you approve an uploaded installer (up to 90 MB), it's saved with your site in `downloads/`.
 - Community web apps stay on the creator's own https site and open inside a locked-down frame, so they can't touch your site.
 - To take a community app down later, remove it on the Admin page.
+
+## App updates
+
+Anyone whose app was approved can send a new version. On the **Submit** page, signed in, they'll see **Your apps on the shelf** with a **Send an update** button. They give a new version number, say what's new, and upload a new file or link (or keep the current one). The update is virus-scanned and waits in your **Review queue** marked "Update to …". Approving it replaces the download, text and pictures on the same app page, adds the notes under **What's new**, and keeps its ratings and play counts.
+
+Only the person who sent the app in can update it. The database checks this, so nobody can update someone else's app.
+
+You can update any app yourself on the **Admin** page: **Edit / update**, change the version, fill in "What's new", upload the new file, then **Save and publish**.
+
+One-time setup: Supabase → SQL Editor → paste all of `supabase-updates.sql` → Run.
 
 ## Click counter
 

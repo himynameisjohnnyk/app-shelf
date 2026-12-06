@@ -177,3 +177,6 @@ dl.facts dd { margin: 0; }
 .terms h2 { font-size: 16px; margin: 22px 0 6px; }
 .terms p, .terms li { color: #c9d3dd; }
 .clicks { white-space: nowrap; }
+.change + .change { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.change small { color: var(--muted); margin-left: 6px; }
+.change .desc { margin-top: 4px; }

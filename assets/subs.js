@@ -115,6 +115,12 @@
     }
     return demoAll().filter(s => s.user_id === user.id);
   };
+  // Apps on the shelf that this person owns (their submission for it was approved).
+  // Returns a list of app ids. Admins can update any app from the Admin page instead.
+  Subs.myAppIds = async function () {
+    const list = await Subs.mine();
+    return [...new Set(list.filter(s => s.status === "approved" && s.published_app_id).map(s => s.published_app_id))];
+  };
   Subs.withdraw = async function (id) {
     if (live) { const { error } = await sb.from("submissions").delete().eq("id", id); if (error) throw new Error(error.message); return; }
     demoSave(demoAll().filter(s => s.id !== id));
@@ -165,6 +171,7 @@
     waiting: "Waiting for virus scan", scanning: "Virus scan running", clean: "Virus scan: clean",
     flagged: "Virus scan: flagged", error: "Virus scan failed", nothing_to_scan: "Nothing to scan"
   };
+  Subs.UPDATE_STATUS_LABEL = { pending: "Update waiting for review", approved: "Update approved and live", rejected: "Update not approved", withdrawn: "Withdrawn" };
   Subs.STATUS_LABEL = { pending: "Waiting for review", approved: "Approved and live", rejected: "Not approved", withdrawn: "Withdrawn" };
 
   window.Subs = Subs;

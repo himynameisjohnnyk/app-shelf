@@ -43,6 +43,55 @@
   <div id="member" class="hidden">
     <div class="who"><span>Signed in as <b id="who"></b></span><span style="display:flex;gap:8px"><a class="btn secondary small hidden" id="review-link" href="review.html">Review queue</a><button class="btn secondary small" id="signout">Sign out</button></span></div>
 
+    <!-- Apps this person has on the shelf -->
+    <div class="panel hidden" id="apps-panel">
+      <h2>Your apps on the shelf</h2>
+      <p class="note" style="margin-top:0">Made a new version? Send an update. It's virus-scanned and reviewed like before, and your app keeps its ratings and play counts.</p>
+      <div class="admin-list" id="my-apps"></div>
+    </div>
+
+    <!-- Update form -->
+    <div class="panel hidden" id="upd-panel">
+      <h2 id="upd-title">Update your app</h2>
+      <form class="form" id="upd-form" novalidate>
+        <div class="row2">
+          <label>New version number <span class="hint">Now <b id="upd-cur">1.0</b>. For example 1.1 or 2.0.</span>
+            <input type="text" name="version" maxlength="20" required></label>
+          <span></span>
+        </div>
+        <label>What's new <span class="hint">Shown on your app's page under "What's new". A few lines is plenty.</span>
+          <textarea name="release_notes" maxlength="2000" required placeholder="Fixed the crash when… / Added a dark mode…"></textarea></label>
+
+        <div data-upd="download" class="form">
+          <label>How do people get the new version?
+            <select name="dlkind">
+              <option value="keep">Keep the current download (only the details changed)</option>
+              <option value="file">Upload the new installer, zip or APK (up to 50 MB)</option>
+              <option value="link">Paste a new download link</option>
+            </select></label>
+          <label data-dl="file" class="hidden">New installer file <span class="hint">.exe, .msi, .zip or .apk, up to 50 MB.</span>
+            <input type="file" name="file" accept=".exe,.msi,.zip,.apk,.7z,.dmg,.appimage"></label>
+          <label data-dl="link" class="hidden">New download link <span class="hint">Must start with https://.</span>
+            <input type="url" name="download_url" placeholder="https://…"></label>
+        </div>
+        <label data-upd="web">Web app address <span class="hint">Change it only if your app moved. Must start with https://.</span>
+          <input type="url" name="web_url"></label>
+
+        <label>Short summary <input type="text" name="summary" maxlength="140" required></label>
+        <label>Description <textarea name="description" maxlength="4000"></textarea></label>
+        <div class="row2">
+          <label>New icon <span class="hint">Optional. Leave empty to keep the current one.</span><input type="file" name="icon" accept="image/*"></label>
+          <label>New screenshots <span class="hint">Optional, 1 to 5. They replace the current ones.</span><input type="file" name="shots" accept="image/*" multiple></label>
+        </div>
+        <label class="agree"><input type="checkbox" name="agreed_terms"> <span>This is my app, it's still free, and I agree to the <a href="terms.html" target="_blank">submission rules</a>.</span></label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" type="submit" id="upd-send">Send update for review</button>
+          <button class="btn secondary" type="button" id="upd-cancel">Cancel</button>
+        </div>
+        <p class="note" id="upd-note"></p>
+      </form>
+    </div>
+
     <!-- My submissions -->
     <div class="panel" id="mine-panel">
       <h2>Your submissions</h2>
@@ -143,8 +192,8 @@
     show("#mine-panel", list.length > 0);
     $("#mine").innerHTML = list.map(s => `
       <div class="admin-item">
-        <div class="grow"><strong>${esc(s.name)}</strong><br>
-          <small>Sent ${new Date(s.created_at).toLocaleDateString()} · <span class="st st-${esc(s.status)}">${esc(Subs.STATUS_LABEL[s.status] || s.status)}</span>
+        <div class="grow"><strong>${esc(s.name)}</strong>${s.update_of ? ` <small>update to version ${esc(s.version || "")}</small>` : ""}<br>
+          <small>Sent ${new Date(s.created_at).toLocaleDateString()} · <span class="st st-${esc(s.status)}">${esc((s.update_of ? Subs.UPDATE_STATUS_LABEL : Subs.STATUS_LABEL)[s.status] || s.status)}</span>
           · <span class="scan ${scanCls[s.scan_status] || ""}">${esc(Subs.SCAN_LABEL[s.scan_status] || s.scan_status)}</span></small>
           ${scanErrs[s.id] && s.scan_status === "waiting" ? `<br><small class="note err">${esc(scanErrs[s.id])}</small>` : ""}
           ${s.review_note ? `<br><small>Note from the reviewer: ${esc(s.review_note)}</small>` : ""}
@@ -152,6 +201,7 @@
         ${s.status === "approved" && s.published_app_id ? `<a class="btn secondary small" href="app.html?id=${encodeURIComponent(s.published_app_id)}">View</a>` : ""}
         ${s.status === "pending" ? `<button class="btn danger small" data-withdraw="${esc(s.id)}">Withdraw</button>` : ""}
       </div>`).join("");
+    drawMyApps(list);
     // Kick off a scan for anything still waiting (e.g. if the tab was closed mid-scan).
     // Only try once per visit, so a failing scan doesn't repeat forever.
     list.filter(s => s.scan_status === "waiting" && !tried.has(s.id)).forEach(s => runScan(s.id));
@@ -167,6 +217,89 @@
     try { await Subs.scan(id); delete scanErrs[id]; } catch (err) { console.warn(err); scanErrs[id] = err.message; }
     scanning.delete(id); drawMine();
   }
+
+  // ---------- update an app you own ----------
+  const upd = $("#upd-form");
+  let updApp = null, shelf = null;
+  async function drawMyApps(list) {
+    const ids = [...new Set(list.filter(s => s.status === "approved" && s.published_app_id).map(s => s.published_app_id))];
+    if (!ids.length) { show("#apps-panel", false); return; }
+    try { shelf = await Shelf.loadApps(); } catch (e) { shelf = []; }
+    const apps = ids.map(id => shelf.find(a => a.id === id)).filter(Boolean);
+    show("#apps-panel", apps.length > 0);
+    const waiting = new Set(list.filter(s => s.update_of && s.status === "pending").map(s => s.update_of));
+    $("#my-apps").innerHTML = apps.map(a => `
+      <div class="admin-item">${Shelf.iconHtml(a)}
+        <div class="grow"><strong>${esc(a.name)}</strong><br><small>Version ${esc(a.version || "1.0")}${a.updated ? ` · updated ${esc(a.updated)}` : ""}${waiting.has(a.id) ? " · an update is waiting for review" : ""}</small></div>
+        <a class="btn secondary small" href="app.html?id=${encodeURIComponent(a.id)}">View</a>
+        <button class="btn small" data-update="${esc(a.id)}"${waiting.has(a.id) ? " disabled" : ""}>Send an update</button>
+      </div>`).join("");
+  }
+  const syncDl = () => upd.querySelectorAll("[data-dl]").forEach(l => l.classList.toggle("hidden", l.dataset.dl !== upd.dlkind.value));
+  upd.dlkind.addEventListener("change", syncDl);
+  $("#my-apps").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-update]"); if (!b) return;
+    updApp = (shelf || []).find(a => a.id === b.dataset.update); if (!updApp) return;
+    upd.reset(); $("#upd-note").textContent = "";
+    $("#upd-title").textContent = `Update ${updApp.name}`;
+    $("#upd-cur").textContent = updApp.version || "1.0";
+    upd.summary.value = updApp.summary || ""; upd.description.value = updApp.description || "";
+    const web = updApp.type === "web";
+    upd.querySelectorAll("[data-upd]").forEach(el => el.classList.toggle("hidden", el.dataset.upd !== (web ? "web" : "download")));
+    if (web) upd.web_url.value = /^https:/.test(updApp.url || "") ? updApp.url : "";
+    syncDl(); show("#upd-panel");
+    $("#upd-panel").scrollIntoView({ behavior: "smooth" });
+  });
+  $("#upd-cancel").onclick = () => { updApp = null; show("#upd-panel", false); };
+
+  upd.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!updApp) return;
+    const note = $("#upd-note"), btn = $("#upd-send");
+    const fail = (m) => { note.className = "note err"; note.textContent = m; };
+    const v = (k) => (upd[k].value || "").trim();
+    const web = updApp.type === "web", dlkind = upd.dlkind.value, file = upd.file.files[0];
+    const shots = [...upd.shots.files].slice(0, 5), icon = upd.icon.files[0];
+    if (!v("version")) return fail("Add the new version number.");
+    if (v("version") === (updApp.version || "")) return fail("Use a new version number, so people can tell it changed.");
+    if (v("release_notes").length < 3) return fail("Say what's new in this version.");
+    if (v("summary").length < 5) return fail("Add a short summary.");
+    if (web && !https(v("web_url"))) return fail("The web app address must start with https://");
+    if (!web && dlkind === "file" && !file) return fail("Choose the new installer file.");
+    if (!web && dlkind === "file" && file.size > 50 * 1048576) return fail("That file is over 50 MB. Paste a download link instead.");
+    if (!web && dlkind === "link" && !https(v("download_url"))) return fail("The download link must start with https://");
+    if (!upd.agreed_terms.checked) return fail("Please agree to the submission rules.");
+
+    btn.disabled = true; note.className = "note"; note.textContent = "Uploading…";
+    try {
+      const c = updApp.creator || {};
+      const row = {
+        update_of: updApp.id, release_notes: v("release_notes"), version: v("version"),
+        name: updApp.name, category: updApp.category, platforms: Shelf.appPlatforms(updApp),
+        summary: v("summary"), description: v("description"),
+        kind: web ? "web" : "download", web_url: web ? v("web_url") : null,
+        download_url: !web && dlkind === "link" ? v("download_url") : null,
+        creator_name: (c.name || "Creator").slice(0, 40), creator_link: /^https:/.test(c.link || "") ? c.link : null,
+        donate_coin: c.donate ? c.donate.coin : null, donate_address: c.donate ? c.donate.address : null, agreed_terms: true,
+        file_path: null, file_name: null, file_size: null, icon_path: null, screenshot_paths: []
+      };
+      if (!web && dlkind === "file") {
+        note.textContent = `Uploading ${file.name}…`;
+        row.file_path = await Subs.upload(file, file.name, "file");
+        row.file_name = file.name; row.file_size = file.size;
+      }
+      if (icon) row.icon_path = await Subs.upload(await Subs.shrinkImage(icon, 256), icon.name, "icon");
+      for (const s of shots) { note.textContent = `Uploading ${s.name}…`; row.screenshot_paths.push(await Subs.upload(await Subs.shrinkImage(s), s.name, "shot")); }
+      const sub = await Subs.create(row);
+      updApp = null; show("#upd-panel", false);
+      await drawMine();
+      runScan(sub.id);
+      $("#mine-panel").scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      fail(/row-level security/i.test(err.message) ? "Only the person who sent this app in can update it." : err.message);
+    }
+    btn.disabled = false;
+  });
 
   // ---------- send ----------
   const https = (v) => /^https:\/\/[^\s]+\.[^\s]+/.test(v);
