@@ -65,7 +65,7 @@
     if (!res.ok) throw new Error("Could not load apps list");
     const apps = await res.json();
     // Preview only: community apps approved in the review queue (kept in this browser).
-    if (S.demoSubmit) { try { apps.push(...JSON.parse(localStorage.getItem("demo_published") || "[]")); } catch (e) {} }
+    if (S.demoSubmit) { try { JSON.parse(localStorage.getItem("demo_published") || "[]").forEach(d => { const i = apps.findIndex(a => a.id === d.id); if (i >= 0) apps[i] = d; else apps.push(d); }); } catch (e) {} }
     return apps;
   }
 

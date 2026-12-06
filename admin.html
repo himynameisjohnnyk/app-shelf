@@ -61,6 +61,8 @@
           <label>Runs on <input type="text" name="platform" placeholder="Windows 10/11, Any browser…"></label>
           <label>Version <input type="text" name="version" placeholder="1.0"></label>
         </div>
+        <label id="notes-field">What's new in this version <span class="hint">Optional. Fill this in when you update an app: it's shown on the app's page under "What's new". Ratings and play counts stay.</span>
+          <textarea name="release_notes" maxlength="2000" placeholder="Fixed… / Added…"></textarea></label>
         <div class="row2">
           <label>Icon <span class="hint">Square image (PNG/JPG). Optional.</span><input type="file" name="icon" accept="image/*"></label>
           <label>Screenshots <span class="hint">Pick one or more. Optional.</span><input type="file" name="shots" accept="image/*" multiple></label>
@@ -128,7 +130,7 @@
       <div class="admin-item">${iconHtml(a)}
         <div class="grow"><strong>${esc(a.name)}</strong><br><small>${esc(catLabel(a.category))} · ${Shelf.appPlatforms(a).map(id => (SITE.platforms.find(p => p.id === id) || {}).label || id).join(", ")}</small></div>
         <a class="btn secondary small" href="app.html?id=${encodeURIComponent(a.id)}" target="_blank">View</a>
-        <button class="btn secondary small" data-edit="${i}">Edit</button>
+        <button class="btn secondary small" data-edit="${i}">Edit / update</button>
         <button class="btn danger small" data-del="${i}">Remove</button>
       </div>`).join("") : `<p class="note">No apps yet. Click "Add app".</p>`;
   }
@@ -144,7 +146,8 @@
   function openEditor(app) {
     editing = app || null;
     form.reset(); logEl.textContent = ""; logEl.classList.add("hidden");
-    $("#editor-title").textContent = app ? `Edit ${app.name}` : "Add an app";
+    $("#editor-title").textContent = app ? `Edit or update ${app.name}` : "Add an app";
+    $("#notes-field").classList.toggle("hidden", !app);
     if (app) {
       ["name", "category", "summary", "description", "platform", "version", "type"].forEach(k => form[k].value = app[k] || "");
       if (app.type === "web" && /^https?:/.test(app.url || "")) form.weburl.value = app.url;
@@ -184,6 +187,7 @@
       const id = editing ? editing.id : (() => { let s = slug(form.name.value), n = s, i = 2; while (apps.some(a => a.id === n)) n = `${s}-${i++}`; return n; })();
       const prev = apps.find(a => a.id === id) || {};
       const app = {
+        ...prev, // keeps creator, community, changelog and anything else not on this form
         id, name: form.name.value.trim(), category: form.category.value, type: form.type.value,
         platforms: getPlats(),
         summary: form.summary.value.trim(), description: form.description.value.trim(),
@@ -192,6 +196,8 @@
         version: form.version.value.trim(), updated: new Date().toISOString().slice(0, 10)
       };
       if (!app.platforms.length) throw new Error("Tick at least one platform.");
+      const notes = editing ? form.release_notes.value.trim() : "";
+      if (notes) app.changelog = [{ version: app.version, date: app.updated, notes }, ...(prev.changelog || [])].slice(0, 20);
       const files = [];
       const stamp = Date.now().toString(36);
 
@@ -234,6 +240,9 @@
           if (f.size > 90 * 1048576) throw new Error(`${f.name} is ${sizeStr(f.size)}, too big to save with the site (90 MB max). Upload it on GitHub instead: open your repo → Releases → "Draft a new release", attach the file, publish, then copy the file's link into "paste a download link".`);
           url = `downloads/${id}/${f.name.replace(/[^\w.-]+/g, "_")}`;
           files.push({ path: url, b64: await fileToB64(f) });
+          // Remove the old file from the site if the new one has a different name.
+          const oldUrl = (prev.downloads?.[0] || {}).url || "";
+          if (oldUrl && oldUrl !== url && oldUrl.startsWith(`downloads/${id}/`)) files.push({ path: oldUrl, remove: true });
           size = sizeStr(f.size);
         }
         if (!url) throw new Error("Choose the file to upload or paste a download link.");
@@ -246,7 +255,7 @@
       await commit(files, `${idx >= 0 ? "Update" : "Add"} ${app.name}`);
       log(`Done! ${app.name} will appear on the site in about a minute.`);
       drawList();
-      editing = app;
+      editing = app; form.release_notes.value = "";
     } catch (err) { alertBox(err); }
     btn.disabled = false; btn.textContent = "Save and publish";
   });

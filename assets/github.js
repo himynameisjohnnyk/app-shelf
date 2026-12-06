@@ -31,12 +31,14 @@
     return JSON.parse(b64ToUtf8(f.content));
   }
 
-  // Save many files in ONE commit. files: [{ path, b64 }]
+  // Save many files in ONE commit. files: [{ path, b64 }] or [{ path, remove: true }]
   async function commit(files, message) {
     const ref = await gh(`${repo}/git/ref/heads/${G.branch}`);
     const head = await gh(`${repo}/git/commits/${ref.object.sha}`);
     const tree = [];
     for (const f of files) {
+      // { path, remove: true } deletes that file in the same commit.
+      if (f.remove) { log("Removing " + f.path); tree.push({ path: f.path, mode: "100644", type: "blob", sha: null }); continue; }
       log("Uploading " + f.path);
       const blob = await gh(`${repo}/git/blobs`, { method: "POST", body: JSON.stringify({ content: f.b64, encoding: "base64" }) });
       tree.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
