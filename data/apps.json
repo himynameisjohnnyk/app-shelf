@@ -263,5 +263,41 @@
         "address": "bc1q29as3s0u5w3n2ktd5m47pqapsxxcc7l4ulxpr0"
       }
     }
+  },
+  {
+    "id": "reel-cut",
+    "name": "Reel Cut",
+    "category": "utilities",
+    "type": "download",
+    "platforms": [
+      "desktop"
+    ],
+    "summary": "Video Editing Software",
+    "description": "**ReelCut** is a free video editor for Windows 11 made for iPhone footage. It runs entirely on your PC. Drag in your iPhone .MOV or .MP4 clips (including HEVC, HDR, portrait and variable frame rate video) and edit them on a multi-track timeline: cut, trim, and arrange clips, adjust size, position, rotation, opacity, volume and speed, and add text and crossfades. Then export to MP4 in 1080p or 4K. It has a clean dark interface like CapCut or iMovie, and it's built so new features like auto-captions, LUTs or chroma key can be added later as plugins.",
+    "icon": "assets/apps/reel-cut/icon-mxsadp0c.jpg",
+    "screenshots": [
+      "assets/apps/reel-cut/shot-mxsadp0c-1.jpg"
+    ],
+    "url": "",
+    "downloads": [
+      {
+        "label": "Download",
+        "url": "https://github.com/himynameisjohnnyk/app-shelf/releases/download/ReelCut_v1.0/ReelCut-All.zip",
+        "size": ""
+      }
+    ],
+    "platform": "",
+    "version": "1.0",
+    "updated": "2026-12-18",
+    "community": true,
+    "sandboxed": true,
+    "creator": {
+      "name": "Johnny Katashiki",
+      "link": "",
+      "donate": {
+        "coin": "ALGO",
+        "address": "7MXZ7XBR6NFAVIJMKMOCSMUXB4W6WGLCZXNOF6BKEYICUJMBOIAUQRYQM4"
+      }
+    }
   }
 ]
