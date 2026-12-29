@@ -309,11 +309,11 @@
       "desktop"
     ],
     "summary": "Record your computer's sound, your microphone or both while you use other apps. Saves MP3 or MP4.",
-    "description": "A small audio recorder for Windows that keeps recording while you use other apps.\n\n• Record computer sound, your microphone, or both together\n• Save as MP3 or MP4 (audio only, no video)\n• Start and stop from any app with Ctrl+Alt+R, and pause with Ctrl+Alt+P\n• Keeps recording when it's minimized. Close the window while recording and it carries on down by the clock.\n• Trim a recording: drag the handles on the waveform, listen to it, then save a new file or replace the original\n• Play, rename and delete your recordings in the app\n\nRecordings are saved on your PC in Music\\SoundGrab, and you can change the folder.\n\nHow to run it\n1. Download the zip and open it.\n2. Drag SoundGrab.exe to your desktop and double-click it.\n3. If Windows says \"Windows protected your PC\", click More info > Run anyway. (It was made at home, so it isn't signed.)\n\nNothing needs installing. To remove it, exit SoundGrab and delete the file.",
+    "description": "A small audio recorder for Windows that keeps recording while you use other apps.\n\n• Record computer sound, your microphone, or both together\n• Save as MP3 or MP4 (audio only, no video)\n• Start and stop from any app with Ctrl+Alt+R, and pause with Ctrl+Alt+P\n• Keeps recording when it's minimized. Close the window while recording and it carries on down by the clock.\n• Trim a recording: drag the handles on the waveform, listen to it, then save a new file or replace the original\n• Play, rename and delete your recordings in the app\n\nRecordings are saved on your PC in Music\\SoundGrab, and you can change the folder.\n\nHow to run it\n1. Download the zip and open it.\n2. Drag SoundGrab.exe to your desktop and double-click it.\n3. If Windows says \"Windows protected your PC\", click More info > Run anyway. (It was made at home, so it isn't signed.)\n\nNothing needs installing. To remove it, exit SoundGrab and delete the file.\n\nAsk people before you record a call. Some places require it by law.",
     "icon": "assets/apps/soundgrab/icon.png",
     "screenshots": [
-      "assets/apps/soundgrab/main.png",
-      "assets/apps/soundgrab/trim.png"
+      "assets/apps/soundgrab/main.jpg",
+      "assets/apps/soundgrab/trim.jpg"
     ],
     "url": "",
     "downloads": [
